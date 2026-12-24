@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PRIDO Secret — Unlock Message</title>
+  <style>
+    :root {
+      --bg-1: #040814;
+      --bg-2: #0a1529;
+      --bg-3: #030712;
+      --neon: #00d4ff;
+      --soft: #38bdf8;
+      --glass: rgba(255, 255, 255, 0.06);
+      --border: rgba(0, 212, 255, 0.34);
+      --muted: #9fb3c8;
+      --danger: #ffb4a2;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #fff;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(0, 212, 255, 0.15), transparent 38%),
+        radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.12), transparent 40%),
+        linear-gradient(180deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 16px 36px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(0, 212, 255, 0.55);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 0 22px rgba(0, 212, 255, 0.22);
+    }
+
+    .brand-tag {
+      color: var(--neon);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 2px 0 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+
+    input[type="password"], input[type="text"] {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 15px;
+      padding: 14px 64px 14px 14px;
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    input:focus {
+      border-color: var(--neon);
+      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.14);
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: 0;
+      color: var(--neon);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 6px 8px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: 0;
+      border-radius: 15px;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--neon), var(--soft));
+      color: #030712;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.985);
+    }
+
+    .btn-outline {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .notice {
+      font-size: 13px;
+      color: var(--danger);
+      min-height: 18px;
+    }
+
+    .result-box {
+      background: rgba(0, 212, 255, 0.09);
+      border: 1px solid rgba(0, 212, 255, 0.45);
+      border-radius: 20px;
+      padding: 18px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-title {
+      color: var(--neon);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+    }
+
+    .expiry-badge {
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .result-text {
+      color: #f8fafc;
+      font-size: 15.5px;
+      line-height: 1.65;
+      text-align: left;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: rgba(4, 8, 20, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .download-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .download-info h3 {
+      margin: 0 0 3px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .download-info p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .download-btn {
+      padding: 11px 18px;
+      border-radius: 12px;
+      background: rgba(0, 212, 255, 0.16);
+      border: 1px solid var(--neon);
+      color: #fff;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: rgba(159, 179, 200, 0.72);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="11" width="16" height="10" rx="2.5" stroke="#00d4ff" stroke-width="2.1"/>
+          <path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" stroke="#00d4ff" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-tag">PRIDO • Secret Message</div>
+        <h1>Unlock secret message</h1>
+      </div>
+    </div>
+
+    <p class="subtitle">
+      Enter the password to reveal the private note sent from PRIDO Secret.
+    </p>
+
+    <div class="card">
+      <div id="unlockSection">
+        <label for="openPw">Password</label>
+        <div class="pw-wrap">
+          <input id="openPw" type="password" placeholder="Enter password" autocomplete="off" />
+          <button class="pw-toggle" id="togglePw" type="button">Show</button>
+        </div>
+        <div class="notice" id="notice"></div>
+        <button class="btn-primary" id="unlockBtn" type="button">Reveal Message</button>
+      </div>
+
+      <div class="result-box" id="msgBox">
+        <div class="result-top">
+          <div class="result-title">Secret message</div>
+          <div class="expiry-badge" id="expiryBadge">No expiry</div>
+        </div>
+        <div class="result-text" id="msgText"></div>
+        <div class="btn-row">
+          <button class="btn-outline" id="copyMsgBtn" type="button">Copy Message</button>
+          <button class="btn-primary" id="lockAgainBtn" type="button">Hide Message</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="download-card">
+      <div class="download-info">
+        <h3>Create your own secret links</h3>
+        <p>Download the Android app to write and lock messages.</p>
+      </div>
+      <a class="download-btn" id="downloadApkLink" href="#" target="_blank" rel="noopener">
+        Download APK
+      </a>
+    </div>
+
+    <div class="footer">
+      PRIDO AI Ecosystem • Decrypted on your device
+    </div>
+  </div>
+
+  <script>
+    // Code-level APK download link (UI change nahi karna padega)
+    const APP_DOWNLOAD_URL = "https://github.com/YOUR-USERNAME/secret-message/releases";
+    document.getElementById("downloadApkLink").href = APP_DOWNLOAD_URL;
+
+    const PBKDF2_ITERATIONS = 150000;
+    const SALT_BYTES = 16;
+    const IV_BYTES = 12;
+
+    function fromBase64Url(str) {
+      const b64 = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    const pwInput = document.getElementById("openPw");
+    const toggleBtn = document.getElementById("togglePw");
+    const notice = document.getElementById("notice");
+    const unlockSection = document.getElementById("unlockSection");
+    const msgBox = document.getElementById("msgBox");
+    const msgText = document.getElementById("msgText");
+    const expiryBadge = document.getElementById("expiryBadge");
+
+    toggleBtn.addEventListener("click", () => {
+      const hidden = pwInput.type === "password";
+      pwInput.type = hidden ? "text" : "password";
+      toggleBtn.textContent = hidden ? "Hide" : "Show";
+    });
+
+    async function unlockMessage() {
+      const token = location.hash.slice(1);
+      const password = pwInput.value;
+      notice.textContent = "";
+      msgBox.style.display = "none";
+
+      if (!token) {
+        notice.textContent = "No secret message found in this link.";
+        return;
+      }
+      if (!password) {
+        notice.textContent = "Please enter the password.";
+        return;
+      }
+
+      try {
+        const raw = fromBase64Url(token);
+        const salt = raw.slice(0, SALT_BYTES);
+        const iv = raw.slice(SALT_BYTES, SALT_BYTES + IV_BYTES);
+        const cipher = raw.slice(SALT_BYTES + IV_BYTES);
+
+        const keyMaterial = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(password),
+          "PBKDF2",
+          false,
+          ["deriveKey"]
+        );
+
+        const key = await crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+          keyMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["decrypt"]
+        );
+
+        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
+        const data = JSON.parse(new TextDecoder().decode(plainBuf));
+
+        if (data.e && Date.now() > Number(data.e)) {
+          notice.textContent = "This link has expired.";
+          return;
+        }
+
+        if (data.e) {
+          const leftHours = Math.max(1, Math.ceil((Number(data.e) - Date.now()) / 3600000));
+          expiryBadge.textContent = `Expires in ~${leftHours}h`;
+        } else {
+          expiryBadge.textContent = "No expiry";
+        }
+
+        msgText.textContent = data.m || "";
+        unlockSection.style.display = "none";
+        msgBox.style.display = "flex";
+        pwInput.value = "";
+      } catch {
+        notice.textContent = "Unable to unlock message. Check the password or link.";
+      }
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", unlockMessage);
+    pwInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") unlockMessage();
+    });
+
+    document.getElementById("copyMsgBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(msgText.textContent);
+      const btn = document.getElementById("copyMsgBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy Message"), 1600);
+    });
+
+    document.getElementById("lockAgainBtn").addEventListener("click", () => {
+      msgText.textContent = "";
+      msgBox.style.display = "none";
+      unlockSection.style.display = "block";
+      pwInput.focus();
+    });
+  </script>
+</body>
+</html>
