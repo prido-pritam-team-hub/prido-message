@@ -1,452 +1,778 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>PRIDO Secret — Unlock Message</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRIDO • Hybrid Messenger & Founder Console</title>
   <style>
     :root {
       --bg-1: #040814;
       --bg-2: #0a1529;
       --bg-3: #030712;
-      --neon: #00d4ff;
-      --soft: #38bdf8;
-      --glass: rgba(255, 255, 255, 0.06);
+      --card: rgba(255, 255, 255, 0.06);
       --border: rgba(0, 212, 255, 0.34);
+      --cyan: #00d4ff;
+      --blue: #38bdf8;
+      --text: #ffffff;
       --muted: #9fb3c8;
-      --danger: #ffb4a2;
+      --warn: #ffb4a2;
+      --rec: #ff4d6d;
     }
-
-    * {
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      color: #fff;
-      background:
-        radial-gradient(circle at 20% 10%, rgba(0, 212, 255, 0.15), transparent 38%),
-        radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.12), transparent 40%),
-        linear-gradient(180deg, var(--bg-1), var(--bg-2) 55%, var(--bg-3));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 28px 16px 36px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-1), var(--bg-2), var(--bg-3));
+      padding: 24px 16px 48px;
     }
-
     .wrap {
-      width: 100%;
-      max-width: 480px;
+      max-width: 760px;
+      margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
-
     .header {
       display: flex;
       align-items: center;
-      gap: 14px;
+      justify-content: space-between;
+      gap: 12px;
     }
-
+    .header-left { display: flex; align-items: center; gap: 14px; }
     .logo {
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(0, 212, 255, 0.55);
-      display: grid;
-      place-items: center;
+      width: 48px; height: 48px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(0,212,255,0.65);
+      font-size: 20px;
       flex-shrink: 0;
-      box-shadow: 0 0 22px rgba(0, 212, 255, 0.22);
     }
-
-    .brand-tag {
-      color: var(--neon);
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1.6px;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      margin: 2px 0 0;
-      font-size: 24px;
-      font-weight: 800;
-      letter-spacing: -0.3px;
-    }
-
-    .subtitle {
-      margin: 0;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .card {
-      background: var(--glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .pw-wrap {
-      position: relative;
-    }
-
-    input[type="password"], input[type="text"] {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 15px;
-      padding: 14px 64px 14px 14px;
-      color: #fff;
-      font-size: 15px;
-      outline: none;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    input:focus {
-      border-color: var(--neon);
-      box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.14);
-    }
-
-    .pw-toggle {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: 0;
-      color: var(--neon);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      padding: 6px 8px;
-    }
-
-    .btn-primary {
-      width: 100%;
-      border: 0;
-      border-radius: 15px;
-      padding: 14px;
-      background: linear-gradient(135deg, var(--neon), var(--soft));
-      color: #030712;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.2s ease;
-    }
-
-    .btn-primary:active {
-      transform: scale(0.985);
-    }
-
-    .btn-outline {
-      width: 100%;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      border-radius: 14px;
-      padding: 12px;
-      background: rgba(255, 255, 255, 0.05);
-      color: #fff;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .notice {
-      font-size: 13px;
-      color: var(--danger);
-      min-height: 18px;
-    }
-
-    .result-box {
-      background: rgba(0, 212, 255, 0.09);
-      border: 1px solid rgba(0, 212, 255, 0.45);
-      border-radius: 20px;
-      padding: 18px;
-      display: none;
-      flex-direction: column;
-      gap: 14px;
-      animation: fadeSlide 0.25s ease;
-    }
-
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .result-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .result-title {
-      color: var(--neon);
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      text-transform: uppercase;
-    }
-
-    .expiry-badge {
-      font-size: 11px;
-      color: var(--muted);
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 4px 10px;
+    .kicker { color: var(--cyan); font-size: 12px; font-weight: 700; letter-spacing: 1.5px; }
+    .title { font-size: 24px; font-weight: 800; margin-top: 2px; }
+    .btn-reload {
+      padding: 10px 14px;
       border-radius: 999px;
-    }
-
-    .result-text {
-      color: #f8fafc;
-      font-size: 15.5px;
-      line-height: 1.65;
-      text-align: left;
-      white-space: pre-wrap;
-      word-break: break-word;
-      background: rgba(4, 8, 20, 0.42);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 14px;
-    }
-
-    .download-card {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 20px;
-      padding: 16px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
-
-    .download-info h3 {
-      margin: 0 0 3px;
-      font-size: 15px;
-      font-weight: 700;
-    }
-
-    .download-info p {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .download-btn {
-      padding: 11px 18px;
-      border-radius: 12px;
-      background: rgba(0, 212, 255, 0.16);
-      border: 1px solid var(--neon);
+      border: 1px solid rgba(0,212,255,0.55);
+      background: rgba(0,212,255,0.14);
       color: #fff;
-      text-decoration: none;
-      font-size: 13px;
       font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
       white-space: nowrap;
     }
-
-    .footer {
-      text-align: center;
-      font-size: 12px;
-      color: rgba(159, 179, 200, 0.72);
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.05);
+      color: var(--muted);
+      padding: 8px 14px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
     }
+    .chip.active { color: #fff; border-color: var(--cyan); background: rgba(0,212,255,0.22); }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; padding: 20px;
+      display: flex; flex-direction: column; gap: 12px;
+      backdrop-filter: blur(12px);
+    }
+    label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    input, textarea, select {
+      width: 100%; padding: 12px 14px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(3,7,18,0.65); color: #fff; font-size: 14px; outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--cyan); }
+    textarea { min-height: 100px; resize: vertical; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .row > * { flex: 1 1 140px; }
+    button {
+      padding: 12px 16px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.08); color: #fff;
+      font-weight: 700; font-size: 14px; cursor: pointer;
+    }
+    .btn-cyan { background: var(--cyan); color: #030712; border-color: var(--cyan); font-weight: 800; }
+    .btn-blue { background: var(--blue); color: #030712; border-color: var(--blue); font-weight: 800; }
+    .btn-mic {
+      width: 100%; padding: 14px; border-radius: 16px;
+      background: rgba(0,212,255,0.16); border: 1px solid var(--cyan);
+      color: #fff; font-size: 14px; font-weight: 800;
+    }
+    .btn-mic.recording {
+      background: rgba(255,77,109,0.24); border-color: var(--rec); color: #ffd6de;
+    }
+    .btn-danger { color: var(--warn); border-color: rgba(255,180,162,0.45); background: rgba(255,180,162,0.08); }
+    .status { font-size: 13px; color: var(--cyan); word-break: break-word; }
+    .status.err { color: var(--warn); }
+    .box {
+      padding: 12px; border-radius: 14px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+      font-size: 13px; word-break: break-word;
+    }
+    .msg {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px; border-radius: 14px; background: rgba(255,255,255,0.05);
+      margin-bottom: 8px;
+    }
+    audio { width: 100%; max-width: 420px; margin-top: 6px; }
+    .meta { font-size: 11px; color: var(--blue); margin-bottom: 4px; }
+    .hidden { display: none !important; }
+    .small { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="header">
-      <div class="logo" aria-hidden="true">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-          <rect x="4" y="11" width="16" height="10" rx="2.5" stroke="#00d4ff" stroke-width="2.1"/>
-          <path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3" stroke="#00d4ff" stroke-width="2.1" stroke-linecap="round"/>
-        </svg>
+      <div class="header-left">
+        <div class="logo" id="headerIcon">🔒</div>
+        <div>
+          <div class="kicker">PRIDO • HYBRID</div>
+          <div class="title" id="headerTitle">Create hybrid link</div>
+        </div>
+      </div>
+      <button class="btn-reload" id="topReloadBtn" title="Realtime Reload">↻ Reload</button>
+    </div>
+
+    <div class="tabs">
+      <button class="chip active" data-tab="link">Link</button>
+      <button class="chip" data-tab="chat">Chat</button>
+      <button class="chip" data-tab="auth">Auth</button>
+      <button class="chip hidden" id="adminTabBtn" data-tab="admin">Admin</button>
+    </div>
+
+    <!-- LINK TAB -->
+    <section class="card" id="tab-link">
+      <div class="small">Encrypt a note or start a live text + voice shared chat room.</div>
+      <div class="row">
+        <div>
+          <label>Mode</label>
+          <select id="linkMode">
+            <option value="chat">Hybrid Chat (Text + Voice)</option>
+            <option value="note">Secret Note</option>
+          </select>
+        </div>
+        <div>
+          <label>Expiry</label>
+          <select id="expiryMode">
+            <option value="24">24 hours</option>
+            <option value="custom">Custom hours</option>
+            <option value="unlimited">No limit</option>
+          </select>
+        </div>
+      </div>
+      <div id="customHoursWrap" class="hidden">
+        <label>Hours (1 - 8760)</label>
+        <input id="customHours" type="number" min="1" max="8760" value="12" />
       </div>
       <div>
-        <div class="brand-tag">PRIDO • Secret Message</div>
-        <h1>Unlock secret message</h1>
+        <label>Room note / Secret note</label>
+        <textarea id="linkMessage" placeholder="Enter note or room topic..."></textarea>
       </div>
-    </div>
-
-    <p class="subtitle">
-      Enter the password to reveal the private note sent from PRIDO Secret.
-    </p>
-
-    <div class="card">
-      <div id="unlockSection">
-        <label for="openPw">Password</label>
-        <div class="pw-wrap">
-          <input id="openPw" type="password" placeholder="Enter password" autocomplete="off" />
-          <button class="pw-toggle" id="togglePw" type="button">Show</button>
-        </div>
-        <div class="notice" id="notice"></div>
-        <button class="btn-primary" id="unlockBtn" type="button">Reveal Message</button>
+      <div>
+        <label>Password</label>
+        <input id="linkPassword" type="password" placeholder="Encryption password" />
       </div>
-
-      <div class="result-box" id="msgBox">
-        <div class="result-top">
-          <div class="result-title">Secret message</div>
-          <div class="expiry-badge" id="expiryBadge">No expiry</div>
-        </div>
-        <div class="result-text" id="msgText"></div>
-        <div class="btn-row">
-          <button class="btn-outline" id="copyMsgBtn" type="button">Copy Message</button>
-          <button class="btn-primary" id="lockAgainBtn" type="button">Hide Message</button>
+      <button class="btn-cyan" id="createLinkBtn">Create Live Link</button>
+      <div class="status" id="linkStatus"></div>
+      <div class="box hidden" id="generatedLinkBox">
+        <div id="generatedLinkText" class="small"></div>
+        <div class="row" style="margin-top:10px;">
+          <button id="copyLinkBtn">Copy</button>
+          <button id="openInChatBtn">Open in Chat</button>
         </div>
       </div>
-    </div>
+    </section>
 
-    <div class="download-card">
-      <div class="download-info">
-        <h3>Create your own secret links</h3>
-        <p>Download the Android app to write and lock messages.</p>
+    <!-- CHAT TAB -->
+    <section class="card hidden" id="tab-chat">
+      <div>
+        <label>Hybrid link or #token</label>
+        <input id="chatLinkInput" placeholder="https://.../prido-message/#..." />
       </div>
-      <a class="download-btn" id="downloadApkLink" href="#" target="_blank" rel="noopener">
-        Download APK
-      </a>
-    </div>
+      <div>
+        <label>Password</label>
+        <input id="chatPasswordInput" type="password" placeholder="Decryption password" />
+      </div>
+      <div class="row">
+        <button class="btn-cyan" id="unlockSyncBtn">Unlock & Live Sync</button>
+        <button id="refreshChatBtn">Refresh</button>
+      </div>
+      <div class="status" id="chatStatus"></div>
+      <div class="box hidden" id="decryptedNoteBox">
+        <div class="meta" id="decryptedNoteMeta"></div>
+        <div id="decryptedNoteBody"></div>
+      </div>
+      <div id="chatMessagesList"></div>
+      <div id="chatComposer" class="hidden">
+        <label>Display name</label>
+        <input id="senderName" value="PRIDO1001" />
+        <div class="row" style="margin-top:8px;">
+          <input id="chatDraft" placeholder="Type a message..." />
+          <button class="btn-blue" id="sendChatBtn">Send</button>
+        </div>
+        <div style="margin-top:10px;">
+          <button class="btn-mic" id="micBtn">🎙️ Record & Send Voice</button>
+        </div>
+        <div class="small" id="recTimer" style="margin-top:6px;">Text & Voice enabled • Voice auto-sends on stop.</div>
+      </div>
+    </section>
 
-    <div class="footer">
-      PRIDO AI Ecosystem • Decrypted on your device
-    </div>
+    <!-- AUTH TAB -->
+    <section class="card hidden" id="tab-auth">
+      <div>
+        <label>Founder ID</label>
+        <input id="founderId" value="PRIDO1001" />
+      </div>
+      <div class="small">Auth email: <strong style="color:var(--cyan);">pridopritam.co@gmail.com</strong></div>
+      <div>
+        <label>Password</label>
+        <input id="authPassword" type="password" placeholder="Supabase password" />
+      </div>
+      <div class="small" id="sessionInfo"></div>
+      <div class="status" id="authStatus"></div>
+      <div class="row">
+        <button id="signUpBtn">Sign Up</button>
+        <button class="btn-cyan" id="signInBtn">Sign In</button>
+      </div>
+    </section>
+
+    <!-- ADMIN TAB -->
+    <section class="card hidden" id="tab-admin">
+      <div class="status" id="adminRoleInfo">Role: loading...</div>
+      <div class="small" id="adminAccountInfo"></div>
+      <div class="row">
+        <div>
+          <label>Set Founder Role</label>
+          <select id="adminRoleSelect">
+            <option value="owner">owner</option>
+            <option value="admin">admin</option>
+            <option value="moderator">moderator</option>
+            <option value="user">user</option>
+          </select>
+        </div>
+        <div style="align-self:end;">
+          <button class="btn-cyan" id="updateRoleBtn" style="width:100%;">Update Profile Role</button>
+        </div>
+      </div>
+      <div>
+        <label>Room ID to inspect / moderate</label>
+        <input id="adminRoomId" placeholder="UUID room id" />
+      </div>
+      <div class="row">
+        <button class="btn-cyan" id="inspectRoomBtn">Inspect Room</button>
+        <button class="btn-danger" id="purgeRoomBtn">Purge Room</button>
+      </div>
+      <div class="status" id="adminStatus"></div>
+      <div id="adminMessagesList"></div>
+      <button id="signOutBtn">Sign Out</button>
+    </section>
   </div>
 
   <script>
-    // Code-level APK download link (UI change nahi karna padega)
-    const APP_DOWNLOAD_URL = "https://github.com/prido-pritam-team-hub/prido-message/releases/download/V1.0.0/base.apk";
-    document.getElementById("downloadApkLink").href = APP_DOWNLOAD_URL;
-
+    const SUPABASE_URL = "https://htedrtrwkwzhylwrqfmp.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_fQGzFaGVw9JyCpFO-56Ppg_yZicCezV";
+    const BASE_PORTAL_URL = "https://prido-pritam-team-hub.github.io/prido-message/";
+    const FOUNDER_EMAIL = "pridopritam.co@gmail.com";
+    const CHAT_TABLE = "ephemeral_messages";
+    const PROFILES_TABLE = "profiles";
     const PBKDF2_ITERATIONS = 150000;
-    const SALT_BYTES = 16;
-    const IV_BYTES = 12;
+    const MAX_AUDIO_CHARS = 1800000;
 
-    function fromBase64Url(str) {
-      const b64 = str.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((str.length + 3) % 4);
+    let currentTab = "link";
+    let session = {
+      accessToken: localStorage.getItem("prido_access_token") || null,
+      userId: localStorage.getItem("prido_user_id") || null,
+      email: localStorage.getItem("prido_session_email") || null
+    };
+    let activePayload = null;
+    let activeExpiryMillis = null;
+    let realtimeSocket = null;
+    let pollTimer = null;
+
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let isRecording = false;
+    let recInterval = null;
+    let recSeconds = 0;
+
+    const $ = (id) => document.getElementById(id);
+
+    function setStatus(el, msg, isErr = false) {
+      el.textContent = msg || "";
+      el.classList.toggle("err", !!isErr);
+    }
+
+    function bytesToBase64Url(bytes) {
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function base64UrlToBytes(str) {
+      const b64 = str.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(str.length / 4) * 4, "=");
       const bin = atob(b64);
       const out = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
       return out;
     }
 
-    const pwInput = document.getElementById("openPw");
-    const toggleBtn = document.getElementById("togglePw");
-    const notice = document.getElementById("notice");
-    const unlockSection = document.getElementById("unlockSection");
-    const msgBox = document.getElementById("msgBox");
-    const msgText = document.getElementById("msgText");
-    const expiryBadge = document.getElementById("expiryBadge");
+    async function deriveAesKey(password, saltBytes) {
+      const keyMaterial = await crypto.subtle.importKey(
+        "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]
+      );
+      return crypto.subtle.deriveKey(
+        { name: "PBKDF2", salt: saltBytes, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+        keyMaterial, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
+      );
+    }
 
-    toggleBtn.addEventListener("click", () => {
-      const hidden = pwInput.type === "password";
-      pwInput.type = hidden ? "text" : "password";
-      toggleBtn.textContent = hidden ? "Hide" : "Show";
-    });
+    async function encryptHybridLink(payload, password) {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(password, salt);
+      const jsonBytes = new TextEncoder().encode(JSON.stringify({
+        t: payload.mode, r: payload.roomId, m: payload.message, e: payload.expiryMillis ?? null
+      }));
+      const cipherBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv, tagLength: 128 }, key, jsonBytes);
+      const cipherBytes = new Uint8Array(cipherBuf);
+      const combined = new Uint8Array(salt.length + iv.length + cipherBytes.length);
+      combined.set(salt, 0); combined.set(iv, 16); combined.set(cipherBytes, 28);
+      return `${BASE_PORTAL_URL.replace(/\/+$/, "")}/#${bytesToBase64Url(combined)}`;
+    }
 
-    async function unlockMessage() {
-      const token = location.hash.slice(1);
-      const password = pwInput.value;
-      notice.textContent = "";
-      msgBox.style.display = "none";
+    async function decryptHybridLink(linkOrToken, password) {
+      const token = (linkOrToken.includes("#") ? linkOrToken.split("#").pop() : linkOrToken).trim();
+      const combined = base64UrlToBytes(token);
+      if (combined.length <= 28) throw new Error("Invalid token");
+      const key = await deriveAesKey(password, combined.slice(0, 16));
+      const plainBuf = await crypto.subtle.decrypt(
+        { name: "AES-GCM", iv: combined.slice(16, 28), tagLength: 128 }, key, combined.slice(28)
+      );
+      const obj = JSON.parse(new TextDecoder().decode(plainBuf));
+      return { mode: obj.t || "chat", roomId: obj.r, message: obj.m || "", expiryMillis: obj.e ?? null };
+    }
 
-      if (!token) {
-        notice.textContent = "No secret message found in this link.";
-        return;
+    function formatExpiry(ms) {
+      return ms ? new Date(ms).toLocaleString() : "No limit";
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.toggle("active", c.dataset.tab === tab));
+      ["link", "chat", "auth", "admin"].forEach((t) => $("tab-" + t).classList.toggle("hidden", t !== tab));
+      const titles = { link: "Create hybrid link", chat: "Live chat", auth: "Founder Auth", admin: "Founder / Admin Panel" };
+      $("headerTitle").textContent = titles[tab] || "PRIDO Hybrid";
+      $("headerIcon").textContent = tab === "admin" ? "🛡️" : "🔒";
+      if (tab === "admin") loadFounderProfile();
+    }
+    document.querySelectorAll(".chip").forEach((chip) => chip.addEventListener("click", () => switchTab(chip.dataset.tab)));
+
+    function syncSessionUI() {
+      const signedIn = !!session.accessToken;
+      $("adminTabBtn").classList.toggle("hidden", !signedIn);
+      $("sessionInfo").textContent = signedIn ? `Session: ${session.email || FOUNDER_EMAIL}` : "Not signed in";
+    }
+
+    async function sbFetch(path, options = {}) {
+      const headers = {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${session.accessToken || SUPABASE_KEY}`,
+        ...(options.headers || {})
+      };
+      const res = await fetch(`${SUPABASE_URL}${path}`, { ...options, headers });
+      const text = await res.text();
+      return { ok: res.ok, status: res.status, text };
+    }
+
+    async function authRequest(endpoint, password) {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+        body: JSON.stringify({ email: FOUNDER_EMAIL, password })
+      });
+      const text = await res.text();
+      let data = {};
+      try { data = JSON.parse(text); } catch (_) {}
+      if (!res.ok) return { ok: false, msg: data.msg || data.message || text || `HTTP ${res.status}` };
+      const token = data.access_token || null;
+      const uid = data.user?.id || data.id || null;
+      if (token) {
+        session = { accessToken: token, userId: uid, email: FOUNDER_EMAIL };
+        localStorage.setItem("prido_access_token", token);
+        if (uid) localStorage.setItem("prido_user_id", uid);
+        localStorage.setItem("prido_session_email", FOUNDER_EMAIL);
       }
-      if (!password) {
-        notice.textContent = "Please enter the password.";
-        return;
+      syncSessionUI();
+      return { ok: true, msg: endpoint.startsWith("signup") ? "Signed up." : "Signed in." };
+    }
+
+    async function loadFounderProfile() {
+      if (!session.userId || !session.accessToken) return;
+      const res = await sbFetch(`/rest/v1/${PROFILES_TABLE}?id=eq.${encodeURIComponent(session.userId)}&select=id,prido_id,display_name,role`);
+      if (!res.ok) return;
+      const rows = JSON.parse(res.text || "[]");
+      if (!rows.length) return;
+      const p = rows[0];
+      $("adminRoleInfo").textContent = `Role: ${p.role} • ID: ${p.prido_id}`;
+      $("adminAccountInfo").textContent = `Account: ${session.email || FOUNDER_EMAIL}`;
+      $("adminRoleSelect").value = p.role || "owner";
+    }
+
+    async function fetchMessages(roomId) {
+      const res = await sbFetch(`/rest/v1/${CHAT_TABLE}?room_id=eq.${encodeURIComponent(roomId)}&order=created_at.asc`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.text}`);
+      return JSON.parse(res.text || "[]");
+    }
+
+    function buildMessageBodyNode(body) {
+      if (typeof body === "string" && body.startsWith("data:audio/")) {
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.preload = "metadata";
+        audio.src = body;
+        return audio;
       }
+      const div = document.createElement("div");
+      div.textContent = body || "";
+      return div;
+    }
 
-      try {
-        const raw = fromBase64Url(token);
-        const salt = raw.slice(0, SALT_BYTES);
-        const iv = raw.slice(SALT_BYTES, SALT_BYTES + IV_BYTES);
-        const cipher = raw.slice(SALT_BYTES + IV_BYTES);
+    function renderChatMessages(rows) {
+      const list = $("chatMessagesList");
+      list.innerHTML = "";
+      rows.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = "msg";
+        const left = document.createElement("div");
+        left.style.width = "100%";
+        const isVoice = typeof m.body === "string" && m.body.startsWith("data:audio/");
+        left.innerHTML = `<div class="meta">${isVoice ? "🎙️" : "💬"} ${m.sender || "User"} • ${m.created_at || ""}</div>`;
+        left.appendChild(buildMessageBodyNode(m.body));
+        div.appendChild(left);
+        list.appendChild(div);
+      });
+    }
 
-        const keyMaterial = await crypto.subtle.importKey(
-          "raw",
-          new TextEncoder().encode(password),
-          "PBKDF2",
-          false,
-          ["deriveKey"]
-        );
+    function renderAdminMessages(rows) {
+      const list = $("adminMessagesList");
+      list.innerHTML = "";
+      rows.forEach((m) => {
+        const div = document.createElement("div");
+        div.className = "msg";
+        const left = document.createElement("div");
+        left.style.flex = "1";
+        left.innerHTML = `<div class="meta">${m.sender || "User"} • ${m.created_at || ""}</div>`;
+        left.appendChild(buildMessageBodyNode(m.body));
+        const del = document.createElement("button");
+        del.className = "btn-danger";
+        del.textContent = "Delete";
+        del.onclick = async () => {
+          const r = await sbFetch(`/rest/v1/${CHAT_TABLE}?id=eq.${encodeURIComponent(m.id)}`, {
+            method: "DELETE", headers: { Prefer: "return=minimal" }
+          });
+          setStatus($("adminStatus"), r.ok ? "Message deleted." : `HTTP ${r.status}: ${r.text}`, !r.ok);
+          if (r.ok) div.remove();
+        };
+        div.append(left, del);
+        list.appendChild(div);
+      });
+    }
 
-        const key = await crypto.subtle.deriveKey(
-          { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
-          keyMaterial,
-          { name: "AES-GCM", length: 256 },
-          false,
-          ["decrypt"]
-        );
-
-        const plainBuf = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, cipher);
-        const data = JSON.parse(new TextDecoder().decode(plainBuf));
-
-        if (data.e && Date.now() > Number(data.e)) {
-          notice.textContent = "This link has expired.";
-          return;
-        }
-
-        if (data.e) {
-          const leftHours = Math.max(1, Math.ceil((Number(data.e) - Date.now()) / 3600000));
-          expiryBadge.textContent = `Expires in ~${leftHours}h`;
-        } else {
-          expiryBadge.textContent = "No expiry";
-        }
-
-        msgText.textContent = data.m || "";
-        unlockSection.style.display = "none";
-        msgBox.style.display = "flex";
-        pwInput.value = "";
-      } catch {
-        notice.textContent = "Unable to unlock message. Check the password or link.";
+    function stopLiveSync() {
+      if (realtimeSocket) {
+        try { realtimeSocket.close(); } catch (_) {}
+        realtimeSocket = null;
+      }
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
       }
     }
 
-    document.getElementById("unlockBtn").addEventListener("click", unlockMessage);
-    pwInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") unlockMessage();
+    function startLiveSync(roomId) {
+      stopLiveSync();
+      const wsUrl = `${SUPABASE_URL.replace(/^https:/, "wss:")}/realtime/v1/websocket?apikey=${encodeURIComponent(SUPABASE_KEY)}&vsn=1.0.0`;
+      try {
+        realtimeSocket = new WebSocket(wsUrl);
+        realtimeSocket.onopen = () => {
+          realtimeSocket.send(JSON.stringify({
+            topic: `realtime:public:${CHAT_TABLE}:${roomId}`,
+            event: "phx_join",
+            payload: {
+              config: {
+                postgres_changes: [{ event: "*", schema: "public", table: CHAT_TABLE, filter: `room_id=eq.${roomId}` }]
+              }
+            },
+            ref: "1"
+          }));
+        };
+        realtimeSocket.onmessage = async (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.event === "postgres_changes") {
+              renderChatMessages(await fetchMessages(roomId));
+            }
+          } catch (_) {}
+        };
+      } catch (_) {}
+
+      pollTimer = setInterval(async () => {
+        if (!activePayload || activePayload.mode !== "chat" || activePayload.roomId !== roomId) return;
+        if (activeExpiryMillis && Date.now() >= activeExpiryMillis) {
+          stopLiveSync();
+          $("chatComposer").classList.add("hidden");
+          setStatus($("chatStatus"), "Expired. Chat is locked.", true);
+          return;
+        }
+        try { renderChatMessages(await fetchMessages(roomId)); } catch (_) {}
+      }, 3000);
+    }
+
+    async function sendChatBody(body) {
+      if (!activePayload || activePayload.mode !== "chat") return false;
+      if (activeExpiryMillis && Date.now() >= activeExpiryMillis) {
+        setStatus($("chatStatus"), "Expiry reached. Chat is locked.", true);
+        return false;
+      }
+      const sender = ($("senderName").value || "Guest").trim();
+      const expiresAt = activeExpiryMillis ? new Date(activeExpiryMillis).toISOString() : null;
+      const res = await sbFetch(`/rest/v1/${CHAT_TABLE}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ room_id: activePayload.roomId, sender, body, expires_at: expiresAt })
+      });
+      if (!res.ok) {
+        setStatus($("chatStatus"), `HTTP ${res.status}: ${res.text}`, true);
+        return false;
+      }
+      renderChatMessages(await fetchMessages(activePayload.roomId));
+      return true;
+    }
+
+    async function toggleVoiceRecording() {
+      if (!isRecording) {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+          return setStatus($("chatStatus"), "Mic recording is not supported on this browser.", true);
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+            ? "audio/webm;codecs=opus"
+            : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+          mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+          audioChunks = [];
+          recSeconds = 0;
+
+          mediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) audioChunks.push(e.data);
+          };
+
+          mediaRecorder.onstop = () => {
+            clearInterval(recInterval);
+            stream.getTracks().forEach((t) => t.stop());
+            const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+            const reader = new FileReader();
+            reader.onloadend = async () => {
+              const dataUrl = String(reader.result || "");
+              if (!dataUrl.startsWith("data:audio/")) return;
+              if (dataUrl.length > MAX_AUDIO_CHARS) {
+                return setStatus($("chatStatus"), "Voice clip too long. Record a shorter note.", true);
+              }
+              const ok = await sendChatBody(dataUrl);
+              if (ok) setStatus($("chatStatus"), "Voice message sent (live synced).");
+              $("recTimer").textContent = "Text & Voice enabled • Voice auto-sends on stop.";
+            };
+            reader.readAsDataURL(blob);
+          };
+
+          mediaRecorder.start();
+          isRecording = true;
+          $("micBtn").classList.add("recording");
+          $("micBtn").textContent = "⏹️ Stop & Send Voice";
+          $("recTimer").textContent = "Recording... 0s";
+          recInterval = setInterval(() => {
+            recSeconds += 1;
+            $("recTimer").textContent = `Recording... ${recSeconds}s`;
+          }, 1000);
+        } catch (_) {
+          setStatus($("chatStatus"), "Microphone permission denied.", true);
+        }
+      } else {
+        isRecording = false;
+        $("micBtn").classList.remove("recording");
+        $("micBtn").textContent = "🎙️ Record & Send Voice";
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+    }
+
+    $("topReloadBtn").addEventListener("click", async () => {
+      if (currentTab === "chat" && activePayload && activePayload.mode === "chat") {
+        startLiveSync(activePayload.roomId);
+        try {
+          const rows = await fetchMessages(activePayload.roomId);
+          renderChatMessages(rows);
+          setStatus($("chatStatus"), `Realtime reloaded • ${rows.length} messages.`);
+        } catch (e) { setStatus($("chatStatus"), e.message, true); }
+      } else if (currentTab === "admin") {
+        await loadFounderProfile();
+        const room = $("adminRoomId").value.trim();
+        if (room) {
+          try {
+            const rows = await fetchMessages(room);
+            renderAdminMessages(rows);
+            setStatus($("adminStatus"), `Reloaded ${rows.length} messages.`);
+          } catch (e) { setStatus($("adminStatus"), e.message, true); }
+        }
+      } else {
+        location.reload();
+      }
     });
 
-    document.getElementById("copyMsgBtn").addEventListener("click", async () => {
-      await navigator.clipboard.writeText(msgText.textContent);
-      const btn = document.getElementById("copyMsgBtn");
-      btn.textContent = "Copied!";
-      setTimeout(() => (btn.textContent = "Copy Message"), 1600);
+    $("micBtn").addEventListener("click", toggleVoiceRecording);
+    $("expiryMode").addEventListener("change", (e) => $("customHoursWrap").classList.toggle("hidden", e.target.value !== "custom"));
+
+    $("createLinkBtn").addEventListener("click", async () => {
+      const msg = $("linkMessage").value.trim();
+      const pass = $("linkPassword").value;
+      if (!msg || !pass) return setStatus($("linkStatus"), "Enter both message and password.", true);
+      let expiryMillis = null;
+      const mode = $("expiryMode").value;
+      if (mode === "24") expiryMillis = Date.now() + 24 * 3600 * 1000;
+      if (mode === "custom") {
+        const hrs = Number($("customHours").value);
+        if (!hrs || hrs < 1 || hrs > 8760) return setStatus($("linkStatus"), "Hours must be 1 - 8760.", true);
+        expiryMillis = Date.now() + hrs * 3600 * 1000;
+      }
+      const roomId = crypto.randomUUID();
+      const payload = { mode: $("linkMode").value, roomId, message: msg, expiryMillis };
+      const link = await encryptHybridLink(payload, pass);
+      $("generatedLinkText").textContent = link;
+      $("generatedLinkBox").classList.remove("hidden");
+      $("chatLinkInput").value = link;
+      $("chatPasswordInput").value = pass;
+      $("adminRoomId").value = roomId;
+      setStatus($("linkStatus"), `Link ready. Expiry: ${formatExpiry(expiryMillis)}`);
     });
 
-    document.getElementById("lockAgainBtn").addEventListener("click", () => {
-      msgText.textContent = "";
-      msgBox.style.display = "none";
-      unlockSection.style.display = "block";
-      pwInput.focus();
+    $("copyLinkBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText($("generatedLinkText").textContent || "");
+      setStatus($("linkStatus"), "Link copied.");
     });
+    $("openInChatBtn").addEventListener("click", () => switchTab("chat"));
+
+    async function unlockAndSync() {
+      try {
+        const payload = await decryptHybridLink($("chatLinkInput").value, $("chatPasswordInput").value);
+        activePayload = payload;
+        activeExpiryMillis = payload.expiryMillis;
+        $("adminRoomId").value = payload.roomId;
+        $("decryptedNoteBox").classList.remove("hidden");
+        $("decryptedNoteMeta").textContent = `Decrypted (${payload.mode}) • Expires: ${formatExpiry(payload.expiryMillis)}`;
+        $("decryptedNoteBody").textContent = payload.message;
+
+        const expired = payload.expiryMillis && Date.now() >= payload.expiryMillis;
+        if (expired) {
+          stopLiveSync();
+          $("chatComposer").classList.add("hidden");
+          return setStatus($("chatStatus"), "Expired. Chat is locked.", true);
+        }
+        if (payload.mode === "chat") {
+          const rows = await fetchMessages(payload.roomId);
+          renderChatMessages(rows);
+          $("chatComposer").classList.remove("hidden");
+          startLiveSync(payload.roomId);
+          setStatus($("chatStatus"), `Live sync active • ${rows.length} messages.`);
+        } else {
+          stopLiveSync();
+          $("chatComposer").classList.add("hidden");
+          renderChatMessages([]);
+          setStatus($("chatStatus"), "Secret note mode.");
+        }
+      } catch (_) {
+        setStatus($("chatStatus"), "Invalid link or wrong password.", true);
+      }
+    }
+
+    $("unlockSyncBtn").addEventListener("click", unlockAndSync);
+    $("refreshChatBtn").addEventListener("click", async () => {
+      if (!activePayload || activePayload.mode !== "chat") return;
+      renderChatMessages(await fetchMessages(activePayload.roomId));
+    });
+
+    $("sendChatBtn").addEventListener("click", async () => {
+      const body = $("chatDraft").value.trim();
+      if (!body) return;
+      const ok = await sendChatBody(body);
+      if (ok) {
+        $("chatDraft").value = "";
+        setStatus($("chatStatus"), "Sent (live synced).");
+      }
+    });
+
+    $("signUpBtn").addEventListener("click", async () => {
+      const p = $("authPassword").value;
+      if (p.length < 6) return setStatus($("authStatus"), "Password min 6 chars.", true);
+      setStatus($("authStatus"), (await authRequest("signup", p)).msg);
+    });
+
+    $("signInBtn").addEventListener("click", async () => {
+      const p = $("authPassword").value;
+      if (!p) return setStatus($("authStatus"), "Enter password.", true);
+      const r = await authRequest("token?grant_type=password", p);
+      setStatus($("authStatus"), r.msg, !r.ok);
+      if (r.ok) switchTab("admin");
+    });
+
+    $("updateRoleBtn").addEventListener("click", async () => {
+      if (!session.userId) return;
+      const role = $("adminRoleSelect").value;
+      const r = await sbFetch(`/rest/v1/${PROFILES_TABLE}?id=eq.${encodeURIComponent(session.userId)}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ role })
+      });
+      setStatus($("adminStatus"), r.ok ? `Role updated to '${role}'.` : `HTTP ${r.status}: ${r.text}`, !r.ok);
+      if (r.ok) loadFounderProfile();
+    });
+
+    $("inspectRoomBtn").addEventListener("click", async () => {
+      const room = $("adminRoomId").value.trim();
+      if (!room) return setStatus($("adminStatus"), "Enter Room ID.", true);
+      try {
+        const rows = await fetchMessages(room);
+        renderAdminMessages(rows);
+        setStatus($("adminStatus"), `Loaded ${rows.length} messages.`);
+      } catch (e) { setStatus($("adminStatus"), e.message, true); }
+    });
+
+    $("purgeRoomBtn").addEventListener("click", async () => {
+      const room = $("adminRoomId").value.trim();
+      if (!room) return;
+      const r = await sbFetch(`/rest/v1/${CHAT_TABLE}?room_id=eq.${encodeURIComponent(room)}`, {
+        method: "DELETE", headers: { Prefer: "return=minimal" }
+      });
+      setStatus($("adminStatus"), r.ok ? "Room purged." : `HTTP ${r.status}: ${r.text}`, !r.ok);
+      if (r.ok) renderAdminMessages([]);
+    });
+
+    $("signOutBtn").addEventListener("click", () => {
+      stopLiveSync();
+      session = { accessToken: null, userId: null, email: null };
+      localStorage.removeItem("prido_access_token");
+      localStorage.removeItem("prido_user_id");
+      localStorage.removeItem("prido_session_email");
+      syncSessionUI();
+      switchTab("auth");
+      setStatus($("authStatus"), "Signed out.");
+    });
+
+    syncSessionUI();
+    if (location.hash && location.hash.length > 1) {
+      $("chatLinkInput").value = location.href;
+      switchTab("chat");
+      setStatus($("chatStatus"), "Link loaded from URL. Enter password and tap Unlock & Live Sync.");
+    }
   </script>
 </body>
 </html>
