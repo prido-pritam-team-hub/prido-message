@@ -42,6 +42,7 @@ button:disabled{opacity:.5;cursor:default}
 .msg{align-self:flex-start;max-width:82%;padding:8px 12px;background:#15253d;border-radius:16px 16px 16px 4px;overflow-wrap:anywhere;white-space:pre-wrap}
 .msg.mine{align-self:flex-end;background:#075985;border-radius:16px 16px 4px 16px}
 .msg small{display:block;font-size:11px;color:#b9d4ee}
+.tick{display:block;text-align:right;font-size:11px;color:#b9c8d8;white-space:nowrap}.tick.seen{color:#00f0ff;font-weight:700}.tick.fail{color:var(--bad);cursor:pointer}
 audio{display:block;width:240px;max-width:100%}
 #composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 #composer input{flex:1}
@@ -152,7 +153,7 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 };
 let token = store.get("prido_access_token"), uid = store.get("prido_user_id");
-let room = null, timer = null, lastSig = "", recorder = null, tab = "link";
+let pending = [], room = null, timer = null, lastSig = "", recorder = null, tab = "link";
 
 function status(id, msg, bad) { $(id).textContent = msg; $(id).classList.toggle("bad", !!bad); }
 const expired = () => room && room.e && Date.now() >= room.e;
@@ -212,6 +213,18 @@ function bubble(m, mine) {
   return d;
 }
 
+function setTick(el, m) {
+  el.className = "tick" + (m.failed ? " fail" : m.read_at ? " seen" : "");
+  el.textContent = m.failed ? "❌ Not sent. Tap to retry" : m.sending ? "⏳ Sending" : m.read_at ? "✓✓ Seen" : m.delivered_at ? "✓✓ Delivered" : "✓ Sent";
+}
+function mineBubble(m) {
+  const box = bubble(m, true), tick = document.createElement("span");
+  setTick(tick, m);
+  if (m.failed) tick.onclick = () => { pending = pending.filter(p => p !== m); guard("chatStatus", () => send(m.body)); };
+  box.append(tick);
+  return box;
+}
+
 function closeIfExpired() {
   if (!expired()) return false;
   $("list").replaceChildren(); $("composer").classList.add("hide");
@@ -226,12 +239,25 @@ async function sync(force) {
   const current = room, data = await rows(current.r);
   if (current !== room) return;
   const me = $("name").value.trim() || "Guest";
-  const sig = me + data.map(m => m.id).join();
-  if (sig === lastSig && !force) return; // keeps audio playing when nothing changed
+  const seen = tab === "chat" && !document.hidden;
+  if (data.some(m => m.sender !== me && (!m.delivered_at || (seen && !m.read_at))))
+    api("/rest/v1/rpc/mark_messages", "POST", { p_room: current.r, p_me: me, p_seen: seen }).catch(() => {});
+  const all = data.concat(pending);
+  const sig = me + data.map(m => m.id).join() + pending.map(p => p.key + !!p.failed).join();
+  const list = $("list");
+  if (sig === lastSig && !force) { // only update ticks, so audio keeps playing
+    list.querySelectorAll(".tick").forEach(el => { const m = data.find(x => String(x.id) === el.dataset.id); if (m) setTick(el, m); });
+    return;
+  }
   lastSig = sig;
-  const list = $("list"), atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-  list.replaceChildren(...data.map(m => bubble(m, m.sender === me)));
-  if (!data.length) list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
+  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  list.replaceChildren(...all.map(m => {
+    if (m.sender !== me && !m.key) return bubble(m);
+    const box = mineBubble(m);
+    if (!m.key) box.querySelector(".tick").dataset.id = m.id;
+    return box;
+  }));
+  if (!all.length) list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
   if (atEnd || force) list.scrollTop = list.scrollHeight;
 }
 
@@ -241,6 +267,7 @@ async function unlock() {
   try { p = await decrypt($("chatLink").value, $("chatPass").value); }
   catch { return status("chatStatus", "Wrong link or password.", true); }
   clearInterval(timer);
+  if (!room || room.r !== p.r) pending = [];
   room = p; lastSig = "";
   $("list").replaceChildren();
   $("note").textContent = "Note: " + p.m + (p.e ? " | Expires " + new Date(p.e).toLocaleString() : "");
@@ -256,10 +283,27 @@ async function unlock() {
 
 async function send(body) {
   if (!room || closeIfExpired()) return;
-  await api("/rest/v1/ephemeral_messages", "POST", {
-    room_id: room.r, sender: $("name").value.trim() || "Guest", body,
-    expires_at: room.e ? new Date(room.e).toISOString().replace(/\.\d+Z/, "Z") : null
+  const current = room, me = $("name").value.trim() || "Guest";
+  const temp = { key: crypto.randomUUID(), sender: me, body, sending: true };
+  pending.push(temp);
+  const redraw = () => sync(true).catch(() => {
+    $("list").querySelector(".empty")?.remove();
+    $("list").append(mineBubble(temp));
   });
+  $("list").querySelector(".empty")?.remove();
+  $("list").append(mineBubble(temp));
+  $("list").scrollTop = $("list").scrollHeight;
+  try {
+    await api("/rest/v1/ephemeral_messages", "POST", {
+      room_id: current.r, sender: me, body,
+      expires_at: current.e ? new Date(current.e).toISOString().replace(/\.\d+Z/, "Z") : null
+    });
+  } catch (e) {
+    temp.sending = false; temp.failed = true;
+    await redraw();
+    throw e;
+  }
+  pending = pending.filter(p => p !== temp);
   status("chatStatus", "Message sent.");
   await sync(true);
 }
@@ -268,9 +312,7 @@ function sendText() {
   const value = $("draft").value.trim();
   if (!value) return;
   $("draft").value = "";
-  guard("chatStatus", async () => {
-    try { await send(value); } catch (e) { $("draft").value = value; throw e; }
-  });
+  guard("chatStatus", () => send(value));
 }
 
 async function record() {
@@ -376,10 +418,10 @@ $("signOut").onclick = () => {
   token = uid = null; store.set("prido_access_token", null); store.set("prido_user_id", null);
   syncSession(); status("authStatus", "Signed out.");
 };
-$("saveRole").onclick = () => guard("adminStatus", async () => {  const done = await api("/rest/v1/profiles?id=eq." + uid, "PATCH", { role: $("roleSel").value, prido_id: $("pid").value.trim() }, "return=representation");
+$("saveRole").onclick = () => guard("adminStatus", async () => {
+  const done = await api("/rest/v1/profiles?id=eq." + uid, "PATCH", { role: $("roleSel").value, prido_id: $("pid").value.trim() }, "return=representation");
   if (!done.length) throw new Error("Profile was not updated. Check your permission.");
-  status("adminStatus", "Profile updated.");
-  await loadProfile();
+  status("adminStatus", "Profile updated."); await loadProfile();
 });
 $("inspect").onclick = () => guard("adminStatus", inspect);
 $("purge").onclick = () => guard("adminStatus", async () => {
@@ -393,17 +435,11 @@ $("purge").onclick = () => guard("adminStatus", async () => {
   const gone = await api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id), "DELETE", null, "return=representation");
   $("purge").textContent = "Purge room";
   if (!gone.length) throw new Error("Nothing was deleted.");
-  $("adminList").replaceChildren();
-  status("adminStatus", "Room purged.");
+  $("adminList").replaceChildren(); status("adminStatus", "Room purged.");
 });
 
 syncSession();
-function openFromHash() {
-  if (location.hash.length > 1) {
-    $("chatLink").value = location.href;
-    show("chat");
-  }
-}
+function openFromHash() { if (location.hash.length > 1) { $("chatLink").value = location.href; show("chat"); } }
 window.onhashchange = openFromHash;
 openFromHash();
 </script>
