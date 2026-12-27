@@ -25,6 +25,20 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
 input,textarea,select,button{font:inherit;border-radius:12px;border:1px solid var(--line);padding:11px 13px;color:var(--text);background:#07101f;min-width:0}
 input,textarea,select{width:100%;font-size:16px}
 textarea{min-height:90px;resize:vertical}
+#draft{flex:1;min-height:44px;max-height:150px;resize:vertical}
+#composer{align-items:flex-end}
+#composer textarea{min-width:0}
+#roomHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+#roomHead #note{flex:1;padding:0;border:0}
+#typing{font-size:12px;color:var(--cyan);min-height:18px;white-space:nowrap}#typing:after{content:"";animation:typingDots 1.2s steps(4,end) infinite}@keyframes typingDots{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}
+#replyBar{padding:8px 12px;background:#10233b;border-top:1px solid var(--line);font-size:12px;display:flex;align-items:center;gap:8px}
+#replyBar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#banner{position:fixed;z-index:20;top:10px;left:50%;transform:translate(-50%,-150%);width:min(560px,calc(100% - 24px));padding:12px 14px;border:1px solid var(--cyan);border-radius:15px;background:#10233b;box-shadow:0 12px 40px #0009;display:flex;gap:10px;align-items:center;transition:transform .25s}
+#banner.show{transform:translate(-50%,0)}#bannerBadge{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--cyan);color:#02111c;font-weight:900}
+#bannerText{min-width:0;flex:1}#bannerText strong,#bannerText small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg a,#note a{color:#7dd3fc;text-decoration:underline;overflow-wrap:anywhere}
+.msg .actions{display:flex;gap:6px;margin-top:6px}.msg .actions button{font-size:11px;padding:4px 8px}
+
 button{cursor:pointer;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
@@ -64,6 +78,7 @@ main{order:0;min-width:0}
 </style>
 </head>
 <body>
+<div id="banner" role="status" aria-live="polite"><div id="bannerBadge">PR</div><div id="bannerText"><strong id="bannerSender">New message</strong><small id="bannerPreview"></small></div></div>
 <header>
   <div><h1>🔒 PRIDO Secret Message</h1><p id="heading">Create a link</p></div>
   <button id="reload" aria-label="Reload"><span>↻</span></button>
@@ -104,11 +119,11 @@ main{order:0;min-width:0}
     <div class="status" id="chatStatus" role="status"></div>
   </div>
   <div id="room">
-    <div id="note">Unlock a link to see the chat.</div>
-    <button id="change" class="hide">Change link or name</button>
+    <div id="roomHead"><div id="note">Unlock a link to see the chat.</div><div id="typing"></div><button id="change" class="hide">Change</button></div>
     <div id="list" aria-live="polite"></div>
+    <div id="replyBar" class="hide"><span id="replyText"></span><button id="cancelReply" aria-label="Cancel reply">✕</button></div>
     <div id="composer" class="hide">
-      <input id="draft" placeholder="Type a message" aria-label="Message">
+      <textarea id="draft" rows="2" placeholder="Type a message (Enter for new line)" aria-label="Message"></textarea>
       <button id="mic" aria-label="Record voice">🎙️</button>
       <button class="main" id="send">Send</button>
     </div>
@@ -153,7 +168,7 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 };
 let token = store.get("prido_access_token"), uid = store.get("prido_user_id");
-let pending = [], room = null, timer = null, lastSig = "", recorder = null, tab = "link";
+let pending = [], room = null, timer = null, lastSig = "", recorder = null, tab = "link", replyTo = null, typingTimer = null, lastTypingWrite = 0, bannerTimer = null, seenIds = new Set(), typingNames = new Set(), firstSync = true, replyMode = "reply";
 
 function status(id, msg, bad) { $(id).textContent = msg; $(id).classList.toggle("bad", !!bad); }
 const expired = () => room && room.e && Date.now() >= room.e;
@@ -220,6 +235,52 @@ async function guard(id, fn) {
   try { await fn(); } catch (e) { status(id, e.message || "Something went wrong.", true); }
 }
 
+function appendSafeLinks(parent, value) {
+  const text = String(value || ""), re = /https?:\/\/[^\s<>()]+/gi;
+  let at = 0, match;
+  while ((match = re.exec(text))) {
+    if (match.index > at) parent.append(document.createTextNode(text.slice(at, match.index)));
+    let raw = match[0], suffix = "";
+    while (/[.,!?;:]$/.test(raw)) { suffix = raw.slice(-1) + suffix; raw = raw.slice(0, -1); }
+    try { const u = new URL(raw); if (u.protocol === "http:" || u.protocol === "https:") { const a = document.createElement("a"); a.href = u.href; a.textContent = raw; a.target = "_blank"; a.rel = "noopener noreferrer"; parent.append(a); } else parent.append(document.createTextNode(raw)); }
+    catch { parent.append(document.createTextNode(raw)); }
+    if (suffix) parent.append(document.createTextNode(suffix));
+    at = re.lastIndex;
+  }
+  if (at < text.length) parent.append(document.createTextNode(text.slice(at)));
+}
+function chime() {
+  try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(880, c.currentTime); o.frequency.exponentialRampToValueAtTime(1320, c.currentTime + .09); g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.12, c.currentTime + .015); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .22); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .23); o.onended = () => c.close(); } catch {}
+}
+function incomingNotice(m, body) {
+  if (document.hidden && "Notification" in window && Notification.permission === "granted") { try { new Notification("PRIDO Secret Message", { body: (m.sender || "Someone") + ": " + String(body).slice(0, 120) }); } catch {} }
+  $("bannerSender").textContent = m.sender || "New message"; $("bannerPreview").textContent = String(body || "Voice message").slice(0, 140);
+  $("banner").classList.add("show"); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $("banner").classList.remove("show"), 4200);
+  chime();
+}
+async function updateTyping(active) {
+  if (!room || room.t !== "chat") return;
+  const sender = $("name").value.trim() || "Guest";
+  try {
+    if (active) await api("/rest/v1/typing_status?on_conflict=room_id,sender", "POST", { room_id: room.r, sender, updated_at: new Date().toISOString() }, "resolution=merge-duplicates,return=minimal", true);
+    else await api("/rest/v1/typing_status?room_id=eq." + encodeURIComponent(room.r) + "&sender=eq." + encodeURIComponent(sender), "DELETE", null, "return=minimal", true);
+  } catch {}
+}
+function typingPulse() { if (!room || room.t !== "chat") return; updateTyping(true); clearTimeout(typingTimer); typingTimer = setTimeout(() => updateTyping(false), 8000); }
+async function refreshTyping() {
+  if (!room || room.t !== "chat") return;
+  try {
+    const data = await api("/rest/v1/typing_status?room_id=eq." + encodeURIComponent(room.r) + "&select=sender,updated_at", "GET", null, "return=minimal", true);
+    const now = Date.now(), me = $("name").value.trim() || "Guest";
+    const stale = new Date(now - 8000).toISOString();
+    api("/rest/v1/typing_status?room_id=eq." + encodeURIComponent(room.r) + "&updated_at=lt." + encodeURIComponent(stale), "DELETE", null, "return=minimal", true).catch(() => {});
+    typingNames = new Set(data.filter(x => x.sender !== me && now - Date.parse(x.updated_at) < 8000).map(x => x.sender));
+    $("typing").textContent = typingNames.size ? [...typingNames].join(", ") + " typing..." : "";
+  } catch { $("typing").textContent = ""; }
+}
+function setReply(m, body, mode = "reply") { replyMode = mode; replyTo = { id: m.id || null, sender: m.sender || "User", body: String(body || "").slice(0, 300) }; $("replyText").textContent = (mode === "forward" ? "Forwarding " : "Replying to ") + replyTo.sender + ": " + replyTo.body; $("replyBar").classList.remove("hide"); $("draft").focus(); }
+function clearReply() { replyTo = null; $("replyBar").classList.add("hide"); }
+
 function bubble(m, mine) {
   const d = document.createElement("div"), meta = document.createElement("small");
   d.className = "msg" + (mine ? " mine" : "");
@@ -228,7 +289,13 @@ function bubble(m, mine) {
   if (String(m.body).startsWith("data:audio/")) {
     const a = document.createElement("audio");
     a.controls = true; a.src = m.body; d.append(a);
-  } else d.append(m.body || "");
+  } else appendSafeLinks(d, m.body || "");
+  if (!String(m.body).startsWith("data:audio/")) {
+    const actions = document.createElement("div"); actions.className = "actions";
+    const reply = document.createElement("button"); reply.textContent = "↩ Reply"; reply.onclick = () => setReply(m, m.body, "reply");
+    const forward = document.createElement("button"); forward.textContent = "↗ Forward"; forward.onclick = () => setReply(m, m.body, "forward");
+    actions.append(reply, forward); d.append(actions);
+  }
   return d;
 }
 
@@ -237,16 +304,19 @@ function setTick(el, m) {
   el.textContent = m.failed ? "❌ Not sent. Tap to retry" : m.sending ? "⏳ Sending" : m.read_at ? "✓✓ Seen" : m.delivered_at ? "✓✓ Delivered" : "✓ Sent";
 }
 function mineBubble(m) {
-  const box = bubble(m, true), tick = document.createElement("span");
+  const box = bubble(m, true);
+  const tick = document.createElement("span");
+
   setTick(tick, m);
-  if (m.failed) tick.onclick = () => { pending = pending.filter(p => p !== m); guard("chatStatus", () => send(m.body)); };
+
   box.append(tick);
+
   return box;
 }
-
 function closeIfExpired() {
   if (!expired()) return false;
-  $("list").replaceChildren(); $("composer").classList.add("hide");
+  $("list").replaceChildren();
+  $("composer").classList.add("hide");
   status("chatStatus", "Time is up. This chat is closed.", true);
   $("note").textContent = "Time is up. This chat is closed.";
   clearInterval(timer);
@@ -255,76 +325,210 @@ function closeIfExpired() {
 
 async function sync(force) {
   if (!room || room.t !== "chat" || closeIfExpired()) return;
-  const current = room, data = await rows(current.r, true);
-  for (const m of data) m.body = await openText(m.body, current.key);
+
+  const current = room;
+  const data = await rows(current.r, true);
+
+  for (const m of data) {
+    m.body = await openText(m.body, current.key);
+  }
+
   if (current !== room) return;
+
+  const incoming = data.filter(m =>
+    m.sender !== ($("name").value.trim() || "Guest") &&
+    !seenIds.has(String(m.id))
+  );
+
+  for (const m of incoming) {
+    seenIds.add(String(m.id));
+    if (!firstSync && !document.hidden) incomingNotice(m, m.body);
+  }
+
+  firstSync = false;
+  await refreshTyping();
+
   const me = $("name").value.trim() || "Guest";
   const seen = tab === "chat" && !document.hidden;
-  if (data.some(m => m.sender !== me && (!m.delivered_at || (seen && !m.read_at))))
-    api("/rest/v1/rpc/mark_messages", "POST", { p_room: current.r, p_me: me, p_seen: seen }, "return=minimal", true).catch(() => {});
+
+  if (data.some(m =>
+    m.sender !== me && (!m.delivered_at || (seen && !m.read_at))
+  )) {
+    api("/rest/v1/rpc/mark_messages", "POST", {
+      p_room: current.r,
+      p_me: me,
+      p_seen: seen
+    }, "return=minimal", true).catch(() => {});
+  }
+
   const all = data.concat(pending);
-  const sig = me + data.map(m => m.id).join() + pending.map(p => p.key + !!p.failed).join();
+  const sig = me +
+    data.map(m => m.id).join() +
+    pending.map(p => p.key + !!p.failed).join();
+
   const list = $("list");
-  if (sig === lastSig && !force) { // only update ticks, so audio keeps playing
-    list.querySelectorAll(".tick").forEach(el => { const m = data.find(x => String(x.id) === el.dataset.id); if (m) setTick(el, m); });
+
+  if (sig === lastSig && !force) {
+    list.querySelectorAll(".tick").forEach(el => {
+      const m = data.find(x => String(x.id) === el.dataset.id);
+      if (m) setTick(el, m);
+    });
     return;
   }
+
   lastSig = sig;
-  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+
+  const atEnd =
+    list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+
   list.replaceChildren(...all.map(m => {
     if (m.sender !== me && !m.key) return bubble(m);
+
     const box = mineBubble(m);
-    if (!m.key) box.querySelector(".tick").dataset.id = m.id;
+
+    if (!m.key) {
+      box.querySelector(".tick").dataset.id = m.id;
+    }
+
     return box;
   }));
-  if (!all.length) list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
-  if (atEnd || force) list.scrollTop = list.scrollHeight;
+
+  if (!all.length) {
+    list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
+  }
+
+  if (atEnd || force) {
+    list.scrollTop = list.scrollHeight;
+  }
 }
 
 async function unlock() {
+  if ("Notification" in window && Notification.permission === "default") {
+    try {
+      Notification.requestPermission();
+    } catch {}
+  }
+
   status("chatStatus", "Unlocking...");
+
   let p;
-  try { p = await decrypt($("chatLink").value, $("chatPass").value); }
-  catch { return status("chatStatus", "Wrong link or password.", true); }
-  p.key = await keyFor($("chatPass").value, new TextEncoder().encode("prido-msg:" + p.r));
+
+  try {
+    p = await decrypt(
+      $("chatLink").value,
+      $("chatPass").value
+    );
+  } catch {
+    return status("chatStatus", "Wrong link or password.", true);
+  }
+
+  p.key = await keyFor(
+    $("chatPass").value,
+    new TextEncoder().encode("prido-msg:" + p.r)
+  );
+
   clearInterval(timer);
+
   if (!room || room.r !== p.r) pending = [];
-  room = p; lastSig = "";
+
+  room = p;
+  lastSig = "";
+  seenIds = new Set();
+  typingNames.clear();
+  firstSync = true;
+
   $("list").replaceChildren();
-  $("note").textContent = "Note: " + p.m + (p.e ? " | Expires " + new Date(p.e).toLocaleString() : "");
+
+  $("note").replaceChildren(
+    document.createTextNode("Note: ")
+  );
+
+  appendSafeLinks($("note"), p.m);
+
+  if (p.e) {
+    $("note").append(
+      document.createTextNode(
+        " | Expires " + new Date(p.e).toLocaleString()
+      )
+    );
+  }
+
   $("roomId").value = p.r;
   $("composer").classList.toggle("hide", p.t !== "chat");
+
   if (closeIfExpired()) return;
+
   $("chat").classList.add("open");
   $("change").classList.remove("hide");
-  status("chatStatus", p.t === "chat" ? "Connected." : "This link contains only a note.");
+
+  status(
+    "chatStatus",
+    p.t === "chat"
+      ? "Connected."
+      : "This link contains only a note."
+  );
+
   await sync(true);
-  if (p.t === "chat") timer = setInterval(() => guard("chatStatus", () => sync()), 3000);
+
+  if (p.t === "chat") {
+    timer = setInterval(
+      () => guard("chatStatus", () => sync()),
+      3000
+    );
+  }
 }
 
 async function send(body) {
   if (!room || closeIfExpired()) return;
-  const current = room, me = $("name").value.trim() || "Guest";
-  const temp = { key: crypto.randomUUID(), sender: me, body, sending: true };
+
+  const current = room;
+  const me = $("name").value.trim() || "Guest";
+
+  const outgoing = replyTo
+    ? (replyMode === "forward" ? "↗ Forwarded from " : "↪ ") +
+      replyTo.sender + ": " + replyTo.body + "\n" + body
+    : body;
+
+  const temp = {
+    key: crypto.randomUUID(),
+    sender: me,
+    body: outgoing,
+    sending: true
+  };
+
   pending.push(temp);
+
   const redraw = () => sync(true).catch(() => {
     $("list").querySelector(".empty")?.remove();
     $("list").append(mineBubble(temp));
   });
+
   $("list").querySelector(".empty")?.remove();
   $("list").append(mineBubble(temp));
   $("list").scrollTop = $("list").scrollHeight;
+
   try {
     await api("/rest/v1/ephemeral_messages", "POST", {
-      room_id: current.r, sender: me, body: await seal(body, current.key),
-      expires_at: current.e ? new Date(current.e).toISOString().replace(/\.\d+Z/, "Z") : null
+      room_id: current.r,
+      sender: me,
+      body: await seal(outgoing, current.key),
+      expires_at: current.e
+        ? new Date(current.e).toISOString().replace(/\.\d+Z/, "Z")
+        : null
     }, "return=minimal", true);
   } catch (e) {
-    temp.sending = false; temp.failed = true;
+    temp.sending = false;
+    temp.failed = true;
     await redraw();
     throw e;
   }
+
   pending = pending.filter(p => p !== temp);
+
+  clearReply();
+  clearTimeout(typingTimer);
+  await updateTyping(false);
+
   status("chatStatus", "Message sent.");
   await sync(true);
 }
@@ -332,137 +536,424 @@ async function send(body) {
 function sendText() {
   const value = $("draft").value.trim();
   if (!value) return;
+
   $("draft").value = "";
   guard("chatStatus", () => send(value));
 }
 
 async function record() {
   if (recorder) return recorder.stop();
+
   $("mic").disabled = true;
+
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    const type = MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
-    const rec = new MediaRecorder(stream, type ? { mimeType: type } : {}), parts = [];
-    const limit = setTimeout(() => rec.state === "recording" && rec.stop(), 60000);
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: true
+    });
+
+    const type = MediaRecorder.isTypeSupported("audio/mp4")
+      ? "audio/mp4"
+      : "";
+
+    const rec = new MediaRecorder(
+      stream,
+      type ? { mimeType: type } : {}
+    );
+
+    const parts = [];
+
+    const limit = setTimeout(
+      () => rec.state === "recording" && rec.stop(),
+      60000
+    );
+
     rec.ondataavailable = e => parts.push(e.data);
+
     rec.onstop = () => {
       clearTimeout(limit);
       stream.getTracks().forEach(t => t.stop());
-      recorder = null; $("mic").classList.remove("rec"); $("mic").textContent = "🎙️";
+
+      recorder = null;
+      $("mic").classList.remove("rec");
+      $("mic").textContent = "🎙️";
+
       const reader = new FileReader();
+
       reader.onload = () => reader.result.length > 1200000
         ? status("chatStatus", "Keep the voice message shorter.", true)
         : guard("chatStatus", () => send(reader.result));
-      reader.readAsDataURL(new Blob(parts, { type: rec.mimeType }));
+
+      reader.readAsDataURL(
+        new Blob(parts, { type: rec.mimeType })
+      );
     };
-    rec.start(); recorder = rec;
-    $("mic").classList.add("rec"); $("mic").textContent = "⏹";
+
+    rec.start();
+    recorder = rec;
+
+    $("mic").classList.add("rec");
+    $("mic").textContent = "⏹";
+
     status("chatStatus", "Recording... tap stop to send.");
-  } catch { status("chatStatus", "Could not start the microphone.", true); }
+  } catch {
+    status("chatStatus", "Could not start the microphone.", true);
+  }
+
   $("mic").disabled = false;
 }
 
-function syncSession() { $("adminTab").classList.toggle("hide", !token); $("signOut").classList.toggle("hide", !token); }
+function syncSession() {
+  $("adminTab").classList.toggle("hide", !token);
+  $("signOut").classList.toggle("hide", !token);
+}
 
 async function auth(endpoint) {
   const password = $("authPass").value;
-  if (!password) return status("authStatus", "Enter the password.", true);
-  const res = await fetch(URL_ + "/auth/v1/" + endpoint, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ email: EMAIL, password }) });
+
+  if (!password) {
+    return status("authStatus", "Enter the password.", true);
+  }
+
+  const res = await fetch(
+    URL_ + "/auth/v1/" + endpoint,
+    {
+      method: "POST",
+      headers: {
+        apikey: KEY,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        email: EMAIL,
+        password
+      })
+    }
+  );
+
   const d = await res.json();
-  if (!res.ok) throw new Error(d.error_description || d.msg || d.message || "Sign in failed.");
+
+  if (!res.ok) {
+    throw new Error(
+      d.error_description ||
+      d.msg ||
+      d.message ||
+      "Sign in failed."
+    );
+  }
+
   if (d.access_token) {
-    token = d.access_token; uid = d.user?.id;
-    store.set("prido_access_token", token); store.set("prido_user_id", uid);
+    token = d.access_token;
+    uid = d.user?.id;
+
+    store.set("prido_access_token", token);
+    store.set("prido_user_id", uid);
+
     syncSession();
   }
-  status("authStatus", d.access_token ? "Signed in." : "Sign-up request sent. Check your email.");
+
+  status(
+    "authStatus",
+    d.access_token
+      ? "Signed in."
+      : "Sign-up request sent. Check your email."
+  );
 }
 
 async function loadProfile() {
   if (!token) return;
+
   await guard("adminStatus", async () => {
-    const [p] = await api("/rest/v1/profiles?id=eq." + uid + "&select=prido_id,role");
-    if (!p) return $("role").textContent = "No profile found.";
-    $("role").textContent = "Role: " + p.role + " | ID: " + p.prido_id;
-    $("pid").value = p.prido_id || ""; $("roleSel").value = p.role;
+    const [p] = await api(
+      "/rest/v1/profiles?id=eq." + uid +
+      "&select=prido_id,role"
+    );
+
+    if (!p) {
+      return $("role").textContent = "No profile found.";
+    }
+
+    $("role").textContent =
+      "Role: " + p.role + " | ID: " + p.prido_id;
+
+    $("pid").value = p.prido_id || "";
+    $("roleSel").value = p.role;
   });
 }
 
 async function inspect() {
   const id = $("roomId").value.trim();
-  if (!id) return status("adminStatus", "Enter a room ID.", true);
+
+  if (!id) {
+    return status("adminStatus", "Enter a room ID.", true);
+  }
+
   const data = await rows(id);
-  $("adminList").replaceChildren(...data.map(m => {
-    const box = bubble(String(m.body).startsWith("enc1:") ? { ...m, body: "Encrypted message" } : m), del = document.createElement("button");
-    del.textContent = "Delete"; del.className = "danger";
-    del.style.display = "block";
-    del.onclick = () => guard("adminStatus", async () => {
-      const gone = await api("/rest/v1/ephemeral_messages?id=eq." + encodeURIComponent(m.id), "DELETE", null, "return=representation");
-      if (!gone.length) throw new Error("Nothing was deleted. Check your permission.");
-      box.remove(); status("adminStatus", "Message deleted.");
-    });
-    box.append(del); return box;
-  }));
+
+  $("adminList").replaceChildren(
+    ...data.map(m => {
+      const box = bubble(
+        String(m.body).startsWith("enc1:")
+          ? { ...m, body: "Encrypted message" }
+          : m
+      );
+
+      const del = document.createElement("button");
+
+      del.textContent = "Delete";
+      del.className = "danger";
+      del.style.display = "block";
+
+      del.onclick = () => guard("adminStatus", async () => {
+        const gone = await api(
+          "/rest/v1/ephemeral_messages?id=eq." +
+          encodeURIComponent(m.id),
+          "DELETE",
+          null,
+          "return=representation"
+        );
+
+        if (!gone.length) {
+          throw new Error(
+            "Nothing was deleted. Check your permission."
+          );
+        }
+
+        box.remove();
+        status("adminStatus", "Message deleted.");
+      });
+
+      box.append(del);
+      return box;
+    })
+  );
+
   status("adminStatus", "Loaded " + data.length + " messages.");
 }
 
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
-$("expiry").onchange = () => $("hoursWrap").classList.toggle("hide", $("expiry").value !== "custom");
+document.querySelectorAll("nav button").forEach(b => {
+  b.onclick = () => show(b.dataset.tab);
+});
+
+$("expiry").onchange = () => {
+  $("hoursWrap").classList.toggle(
+    "hide",
+    $("expiry").value !== "custom"
+  );
+};
+
 $("create").onclick = () => guard("linkStatus", async () => {
-  const text = $("text").value.trim(), pass = $("pass").value, x = $("expiry").value;
-  if (!text || pass.length < 8) return status("linkStatus", "Enter a note and a password of at least 8 characters.", true);
-  const hours = x === "custom" ? Math.min(8760, Math.max(1, parseInt($("hours").value) || 12)) : 24;
-  const link = PORTAL + "#" + await encrypt({ t: $("mode").value, r: crypto.randomUUID(), m: text, e: x === "none" ? null : Date.now() + hours * 3600000 }, pass);
-  $("out").value = $("chatLink").value = link; $("chatPass").value = pass;
+  const text = $("text").value.trim();
+  const pass = $("pass").value;
+  const x = $("expiry").value;
+
+  if (!text || pass.length < 8) {
+    return status(
+      "linkStatus",
+      "Enter a note and a password of at least 8 characters.",
+      true
+    );
+  }
+
+  const hours = x === "custom"
+    ? Math.min(8760, Math.max(1, parseInt($("hours").value) || 12))
+    : 24;
+
+  const link = PORTAL + "#" + await encrypt({
+    t: $("mode").value,
+    r: crypto.randomUUID(),
+    m: text,
+    e: x === "none"
+      ? null
+      : Date.now() + hours * 3600000
+  }, pass);
+
+  $("out").value = $("chatLink").value = link;
+  $("chatPass").value = pass;
+
   $("result").classList.remove("hide");
   status("linkStatus", "Link created.");
 });
-$("copy").onclick = () => guard("linkStatus", async () => { await navigator.clipboard.writeText($("out").value); status("linkStatus", "Copied."); });
-$("open").onclick = () => { show("chat"); guard("chatStatus", unlock); };
-$("unlockBtn").onclick = () => guard("chatStatus", unlock);
-$("change").onclick = () => { $("chat").classList.remove("open"); $("change").classList.add("hide"); };
-$("send").onclick = sendText;
-$("draft").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) sendText(); };
-$("mic").onclick = record;
-$("name").value = store.get("prido_name") || "User-" + Math.floor(1000 + Math.random() * 9000);
-store.set("prido_name", $("name").value);
-$("name").onchange = () => { store.set("prido_name", $("name").value); lastSig = ""; guard("chatStatus", () => sync(true)); };
-$("reload").onclick = async () => {
-  $("reload").classList.add("spin"); $("reload").disabled = true;
-  if (tab === "chat") await guard("chatStatus", () => room ? sync(true) : unlock());
-  if (tab === "admin") { await loadProfile(); if ($("roomId").value) await guard("adminStatus", inspect); }
-  setTimeout(() => { $("reload").classList.remove("spin"); $("reload").disabled = false; }, 600);
-};
-$("signIn").onclick = () => guard("authStatus", () => auth("token?grant_type=password"));
-$("signUp").onclick = () => guard("authStatus", () => auth("signup"));
-$("signOut").onclick = () => {
-  token = uid = null; store.set("prido_access_token", null); store.set("prido_user_id", null);
-  syncSession(); status("authStatus", "Signed out.");
-};
-$("saveRole").onclick = () => guard("adminStatus", async () => {
-  const done = await api("/rest/v1/profiles?id=eq." + uid, "PATCH", { role: $("roleSel").value, prido_id: $("pid").value.trim() }, "return=representation");
-  if (!done.length) throw new Error("Profile was not updated. Check your permission.");
-  status("adminStatus", "Profile updated."); await loadProfile();
+
+$("copy").onclick = () => guard("linkStatus", async () => {
+  await navigator.clipboard.writeText($("out").value);
+  status("linkStatus", "Copied.");
 });
+
+$("open").onclick = () => {
+  show("chat");
+  guard("chatStatus", unlock);
+};
+
+$("unlockBtn").onclick = () => guard("chatStatus", unlock);
+
+$("change").onclick = () => {
+  $("chat").classList.remove("open");
+  $("change").classList.add("hide");
+};
+
+$("send").onclick = sendText;
+
+$("draft").onkeydown = e => {
+  if (
+    e.key === "Enter" &&
+    (e.ctrlKey || e.metaKey) &&
+    !e.isComposing
+  ) {
+    e.preventDefault();
+    sendText();
+  }
+};
+
+$("draft").addEventListener("input", () => {
+  if (!room || room.t !== "chat") return;
+
+  if (Date.now() - lastTypingWrite > 1800) {
+    lastTypingWrite = Date.now();
+    typingPulse();
+  } else {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(
+      () => updateTyping(false),
+      8000
+    );
+  }
+});
+
+$("cancelReply").onclick = clearReply;
+
+$("banner").onclick = () => {
+  $("banner").classList.remove("show");
+};
+
+$("mic").onclick = record;
+
+$("name").value = store.get("prido_name") ||
+  "User-" + Math.floor(1000 + Math.random() * 9000);
+
+store.set("prido_name", $("name").value);
+
+$("name").onchange = () => {
+  store.set("prido_name", $("name").value);
+  lastSig = "";
+  guard("chatStatus", () => sync(true));
+};
+
+$("reload").onclick = async () => {
+  $("reload").classList.add("spin");
+  $("reload").disabled = true;
+
+  if (tab === "chat") {
+    await guard(
+      "chatStatus",
+      () => room ? sync(true) : unlock()
+    );
+  }
+
+  if (tab === "admin") {
+    await loadProfile();
+
+    if ($("roomId").value) {
+      await guard("adminStatus", inspect);
+    }
+  }
+
+  setTimeout(() => {
+    $("reload").classList.remove("spin");
+    $("reload").disabled = false;
+  }, 600);
+};
+
+$("signIn").onclick = () => {
+  guard("authStatus", () => auth("token?grant_type=password"));
+};
+
+$("signUp").onclick = () => {
+  guard("authStatus", () => auth("signup"));
+};
+
+$("signOut").onclick = () => {
+  if (!window.confirm("Are you sure to logout?")) return;
+
+  token = uid = null;
+
+  store.set("prido_access_token", null);
+  store.set("prido_user_id", null);
+
+  syncSession();
+  status("authStatus", "Signed out.");
+};
+
+$("saveRole").onclick = () => guard("adminStatus", async () => {
+  const done = await api(
+    "/rest/v1/profiles?id=eq." + uid,
+    "PATCH",
+    {
+      role: $("roleSel").value,
+      prido_id: $("pid").value.trim()
+    },
+    "return=representation"
+  );
+
+  if (!done.length) {
+    throw new Error(
+      "Profile was not updated. Check your permission."
+    );
+  }
+
+  status("adminStatus", "Profile updated.");
+  await loadProfile();
+});
+
 $("inspect").onclick = () => guard("adminStatus", inspect);
+
 $("purge").onclick = () => guard("adminStatus", async () => {
   const id = $("roomId").value.trim();
+
   if (!id) return;
+
   if ($("purge").textContent !== "Tap again to purge") {
     $("purge").textContent = "Tap again to purge";
-    setTimeout(() => $("purge").textContent = "Purge room", 3000);
+
+    setTimeout(() => {
+      $("purge").textContent = "Purge room";
+    }, 3000);
+
     return;
   }
-  const gone = await api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id), "DELETE", null, "return=representation");
+
+  const gone = await api(
+    "/rest/v1/ephemeral_messages?room_id=eq." +
+    encodeURIComponent(id),
+    "DELETE",
+    null,
+    "return=representation"
+  );
+
   $("purge").textContent = "Purge room";
-  if (!gone.length) throw new Error("Nothing was deleted.");
-  $("adminList").replaceChildren(); status("adminStatus", "Room purged.");
+
+  if (!gone.length) {
+    throw new Error("Nothing was deleted.");
+  }
+
+  $("adminList").replaceChildren();
+  status("adminStatus", "Room purged.");
 });
 
 syncSession();
-function openFromHash() { if (location.hash.length > 1) { $("chatLink").value = location.href; show("chat"); } }
+
+window.addEventListener("beforeunload", () => {
+  if (room) updateTyping(false);
+});
+
+function openFromHash() {
+  if (location.hash.length > 1) {
+    $("chatLink").value = location.href;
+    show("chat");
+  }
+}
+
 window.onhashchange = openFromHash;
 openFromHash();
+
 </script>
 </body>
 </html>
