@@ -184,17 +184,36 @@ async function decrypt(link, password) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-async function api(path, method = "GET", body, prefer = "return=minimal") {
+async function api(path, method = "GET", body, prefer = "return=minimal", anon = false) {
   const res = await fetch(URL_ + path, {
     method,
-    headers: { apikey: KEY, Authorization: "Bearer " + (token || KEY), "Content-Type": "application/json", Prefer: prefer },
+    headers: { apikey: KEY, Authorization: "Bearer " + ((!anon && token) || KEY), "Content-Type": "application/json", Prefer: prefer },
     body: body && JSON.stringify(body)
   });
   const text = await res.text();
   if (!res.ok) throw new Error(res.status === 401 || res.status === 403 ? "Permission denied. Please sign in again." : "Error " + res.status + ": " + text.slice(0, 120));
   return text ? JSON.parse(text) : null;
 }
-const rows = id => api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id) + "&order=created_at.asc");
+const rows = (id, anon) => api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id) + "&order=created_at.asc", "GET", null, "return=minimal", anon);
+
+// Message encryption: "enc1:" + base64(12-byte IV + AES-GCM data), same as the Android app
+async function seal(text, key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)));
+  const all = new Uint8Array(12 + data.length);
+  all.set(iv); all.set(data, 12);
+  let bin = "";
+  for (const b of all) bin += String.fromCharCode(b);
+  return "enc1:" + btoa(bin);
+}
+async function openText(body, key) {
+  if (!String(body).startsWith("enc1:")) return "Unreadable message (not encrypted)";
+  try {
+    const all = Uint8Array.from(atob(body.slice(5)), c => c.charCodeAt(0));
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12) }, key, all.slice(12));
+    return new TextDecoder().decode(plain);
+  } catch { return "Unreadable message"; }
+}
 
 // Run an action and show any error in the given status line
 async function guard(id, fn) {
@@ -236,12 +255,13 @@ function closeIfExpired() {
 
 async function sync(force) {
   if (!room || room.t !== "chat" || closeIfExpired()) return;
-  const current = room, data = await rows(current.r);
+  const current = room, data = await rows(current.r, true);
+  for (const m of data) m.body = await openText(m.body, current.key);
   if (current !== room) return;
   const me = $("name").value.trim() || "Guest";
   const seen = tab === "chat" && !document.hidden;
   if (data.some(m => m.sender !== me && (!m.delivered_at || (seen && !m.read_at))))
-    api("/rest/v1/rpc/mark_messages", "POST", { p_room: current.r, p_me: me, p_seen: seen }).catch(() => {});
+    api("/rest/v1/rpc/mark_messages", "POST", { p_room: current.r, p_me: me, p_seen: seen }, "return=minimal", true).catch(() => {});
   const all = data.concat(pending);
   const sig = me + data.map(m => m.id).join() + pending.map(p => p.key + !!p.failed).join();
   const list = $("list");
@@ -266,6 +286,7 @@ async function unlock() {
   let p;
   try { p = await decrypt($("chatLink").value, $("chatPass").value); }
   catch { return status("chatStatus", "Wrong link or password.", true); }
+  p.key = await keyFor($("chatPass").value, new TextEncoder().encode("prido-msg:" + p.r));
   clearInterval(timer);
   if (!room || room.r !== p.r) pending = [];
   room = p; lastSig = "";
@@ -295,9 +316,9 @@ async function send(body) {
   $("list").scrollTop = $("list").scrollHeight;
   try {
     await api("/rest/v1/ephemeral_messages", "POST", {
-      room_id: current.r, sender: me, body,
+      room_id: current.r, sender: me, body: await seal(body, current.key),
       expires_at: current.e ? new Date(current.e).toISOString().replace(/\.\d+Z/, "Z") : null
-    });
+    }, "return=minimal", true);
   } catch (e) {
     temp.sending = false; temp.failed = true;
     await redraw();
@@ -372,7 +393,7 @@ async function inspect() {
   if (!id) return status("adminStatus", "Enter a room ID.", true);
   const data = await rows(id);
   $("adminList").replaceChildren(...data.map(m => {
-    const box = bubble(m), del = document.createElement("button");
+    const box = bubble(String(m.body).startsWith("enc1:") ? { ...m, body: "Encrypted message" } : m), del = document.createElement("button");
     del.textContent = "Delete"; del.className = "danger";
     del.style.display = "block";
     del.onclick = () => guard("adminStatus", async () => {
@@ -389,7 +410,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.da
 $("expiry").onchange = () => $("hoursWrap").classList.toggle("hide", $("expiry").value !== "custom");
 $("create").onclick = () => guard("linkStatus", async () => {
   const text = $("text").value.trim(), pass = $("pass").value, x = $("expiry").value;
-  if (!text || !pass) return status("linkStatus", "Enter both a note and a password.", true);
+  if (!text || pass.length < 8) return status("linkStatus", "Enter a note and a password of at least 8 characters.", true);
   const hours = x === "custom" ? Math.min(8760, Math.max(1, parseInt($("hours").value) || 12)) : 24;
   const link = PORTAL + "#" + await encrypt({ t: $("mode").value, r: crypto.randomUUID(), m: text, e: x === "none" ? null : Date.now() + hours * 3600000 }, pass);
   $("out").value = $("chatLink").value = link; $("chatPass").value = pass;
