@@ -9,9 +9,13 @@
 :root{--bg:#040814;--panel:#0b1628;--line:#1c3354;--cyan:#00d4ff;--blue:#38bdf8;--text:#eef6ff;--muted:#9fb3c8;--bad:#ff8fa3}
 *{box-sizing:border-box;margin:0;padding:0}
 body{height:100vh;height:100dvh;display:flex;flex-direction:column;background:radial-gradient(90% 60% at 80% 0,#0c2a4d,var(--bg) 70%);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line)}
-h1{font-size:19px}header p{color:var(--muted);font-size:12px}
-#reload{width:44px;height:44px;border-radius:50%;font-size:24px;color:var(--blue);padding:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;border-bottom:1px solid var(--line);background:rgba(4,8,20,.65);backdrop-filter:blur(12px)}
+h1{font-size:18px;line-height:1.2}header p{color:var(--muted);font-size:12px}
+.head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.apk-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:12px;font-size:13px;font-weight:700;text-decoration:none;color:#02111c;background:linear-gradient(135deg,var(--cyan),var(--blue));border:1px solid var(--cyan);box-shadow:0 0 14px rgba(0,212,255,.35);white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.apk-btn:hover{transform:translateY(-1px);box-shadow:0 0 20px rgba(0,212,255,.55)}
+.apk-btn:active{transform:scale(.97)}
+#reload{width:42px;height:42px;border-radius:50%;font-size:22px;color:var(--blue);padding:0;flex-shrink:0}
 #reload.spin span{display:block;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 main{flex:1;min-height:0;order:1}
@@ -22,22 +26,42 @@ section{height:100%;overflow:auto;padding:16px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;max-width:620px;width:100%;margin:0 auto}
 h2{font-size:17px}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.pw-wrap{position:relative;display:flex;align-items:center}
+.pw-wrap input{padding-right:44px}
+.pw-toggle{position:absolute;right:6px;background:none;border:0;padding:6px 8px;color:var(--muted);font-size:16px}
+.pw-toggle:hover{color:var(--cyan)}
 input,textarea,select,button{font:inherit;border-radius:12px;border:1px solid var(--line);padding:11px 13px;color:var(--text);background:#07101f;min-width:0}
 input,textarea,select{width:100%;font-size:16px}
 textarea{min-height:90px;resize:vertical}
 #draft{flex:1;min-height:44px;max-height:150px;resize:vertical}
-#composer{align-items:flex-end}
+#composer{align-items:flex-end;position:relative}
 #composer textarea{min-width:0}
-#roomHead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
-#roomHead #note{flex:1;padding:0;border:0}
+#composerMeta{display:flex;justify-content:space-between;align-items:center;padding:4px 12px 0;font-size:11px;color:var(--muted);background:var(--panel);border-top:1px solid rgba(28,51,84,.5)}
+#composerMeta label{flex-direction:row;align-items:center;gap:5px;font-size:11px;cursor:pointer}
+#composerMeta input[type="checkbox"]{width:auto}
+#roomHead{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#roomHead #note{flex:1;padding:0;border:0;min-width:160px}
+.chip{font-size:11px;padding:4px 9px;border-radius:999px;background:#10233b;border:1px solid var(--line);color:var(--cyan);white-space:nowrap}
+.icon-btn{padding:6px 10px;font-size:13px;border-radius:10px;background:#0e1f36}
 #typing{font-size:12px;color:var(--cyan);min-height:18px;white-space:nowrap}#typing:after{content:"";animation:typingDots 1.2s steps(4,end) infinite}@keyframes typingDots{0%{content:""}25%{content:"."}50%{content:".."}75%,100%{content:"..."}}
-#replyBar{padding:8px 12px;background:#10233b;border-top:1px solid var(--line);font-size:12px;display:flex;align-items:center;gap:8px}
+#replyBar{padding:8px 12px;background:#10233b;border-top:1px solid var(--line);border-left:3px solid var(--cyan);font-size:12px;display:flex;align-items:center;gap:8px}
 #replyBar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #banner{position:fixed;z-index:20;top:10px;left:50%;transform:translate(-50%,-150%);width:min(560px,calc(100% - 24px));padding:12px 14px;border:1px solid var(--cyan);border-radius:15px;background:#10233b;box-shadow:0 12px 40px #0009;display:flex;gap:10px;align-items:center;transition:transform .25s}
 #banner.show{transform:translate(-50%,0)}#bannerBadge{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:var(--cyan);color:#02111c;font-weight:900}
 #bannerText{min-width:0;flex:1}#bannerText strong,#bannerText small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msg a,#note a{color:#7dd3fc;text-decoration:underline;overflow-wrap:anywhere}
-.msg .actions{display:flex;gap:6px;margin-top:6px}.msg .actions button{font-size:11px;padding:4px 8px}
+.msg .actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.msg .actions button{font-size:11px;padding:4px 8px}
+
+/* Swipe-to-forward & Reply/Forward visual cards */
+.msg-wrap{position:relative;display:flex;flex-direction:column;width:100%}
+.swipe-hint{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--cyan);opacity:0;pointer-events:none;transition:opacity .12s;display:flex;align-items:center;gap:4px}
+.msg{position:relative;z-index:1;align-self:flex-start;max-width:82%;padding:8px 12px;background:#15253d;border-radius:16px 16px 16px 4px;overflow-wrap:anywhere;white-space:pre-wrap;touch-action:pan-y;transition:transform .18s ease}
+.msg.mine{align-self:flex-end;background:#075985;border-radius:16px 16px 4px 16px}
+.msg.dragging{transition:none;user-select:none}
+.reply-card{background:rgba(2,17,28,.45);border-left:3px solid var(--cyan);border-radius:8px;padding:5px 8px;margin:4px 0 6px;font-size:12px;color:#cde8ff}
+.reply-card .r-head{display:flex;align-items:center;gap:5px;font-weight:700;color:var(--cyan);font-size:11px;margin-bottom:2px}
+.reply-arrow{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#7dd3fc;font-weight:600;margin:0 0 3px 2px}
+.fwd-badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-style:italic;color:#93e5ff;background:rgba(0,212,255,.12);border:1px solid rgba(0,212,255,.3);border-radius:999px;padding:2px 8px;margin:4px 0 5px}
 
 button{cursor:pointer;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
@@ -51,16 +75,15 @@ button:disabled{opacity:.5;cursor:default}
 #unlock{flex:none}
 #room{flex:1;min-height:320px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;width:100%;max-width:900px;margin:0 auto}
 #note{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
-#list{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+#list{flex:1;min-height:0;overflow:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:8px}
 .empty{margin:auto;text-align:center;color:var(--muted)}
-.msg{align-self:flex-start;max-width:82%;padding:8px 12px;background:#15253d;border-radius:16px 16px 16px 4px;overflow-wrap:anywhere;white-space:pre-wrap}
-.msg.mine{align-self:flex-end;background:#075985;border-radius:16px 16px 4px 16px}
 .msg small{display:block;font-size:11px;color:#b9d4ee}
 .tick{display:block;text-align:right;font-size:11px;color:#b9c8d8;white-space:nowrap}.tick.seen{color:#00f0ff;font-weight:700}.tick.fail{color:var(--bad);cursor:pointer}
 audio{display:block;width:240px;max-width:100%}
-#composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+#composer{display:flex;gap:8px;padding:8px 10px 10px}
 #composer input{flex:1}
 #mic.rec{background:#9f1239;border-color:var(--bad)}
+@media(max-width:420px){.apk-btn span.apk-label{display:none}}
 @media(min-width:700px){section{padding:24px}#chat{padding:20px}.msg{max-width:70%}}
 @media(min-width:1000px){
 body{display:grid;grid-template:auto 1fr/230px 1fr}
@@ -81,7 +104,12 @@ main{order:0;min-width:0}
 <div id="banner" role="status" aria-live="polite"><div id="bannerBadge">PR</div><div id="bannerText"><strong id="bannerSender">New message</strong><small id="bannerPreview"></small></div></div>
 <header>
   <div><h1>🔒 PRIDO Secret Message</h1><p id="heading">Create a link</p></div>
-  <button id="reload" aria-label="Reload"><span>↻</span></button>
+  <div class="head-actions">
+    <a class="apk-btn" href="https://github.com/prido-pritam-team-hub/prido-message/releases/download/V1.0.0/prido-secret-message.apk" download="prido-secret-message.apk" rel="noopener noreferrer" title="Download PRIDO Secret Message Android APK (v1.0.0)">
+      ⬇ <span class="apk-label">Download</span> APK
+    </a>
+    <button id="reload" aria-label="Reload"><span>↻</span></button>
+  </div>
 </header>
 <nav>
   <button data-tab="link" class="on">Link</button>
@@ -99,12 +127,12 @@ main{order:0;min-width:0}
     </div>
     <label id="hoursWrap" class="hide">Hours (1-8760)<input id="hours" type="number" min="1" max="8760" value="12"></label>
     <label>Note or room name<textarea id="text"></textarea></label>
-    <label>Password<input id="pass" type="password" autocomplete="new-password"></label>
+    <label>Password<div class="pw-wrap"><input id="pass" type="password" autocomplete="new-password"><button type="button" class="pw-toggle" data-pw="pass" aria-label="Show password">👁️</button></div></label>
     <button class="main" id="create">Create link</button>
     <div class="status" id="linkStatus" role="status"></div>
     <div id="result" class="hide">
       <label>Your link<input id="out" readonly></label>
-      <div class="row" style="margin-top:8px"><button id="copy">Copy</button><button id="open">Open in Chat</button></div>
+      <div class="row" style="margin-top:8px"><button id="copy">Copy</button><button id="shareLink">Share</button><button id="open">Open in Chat</button></div>
     </div>
   </div>
 </section>
@@ -113,17 +141,27 @@ main{order:0;min-width:0}
   <div class="panel" id="unlock">
     <h2>Open a link</h2>
     <label>Link or #token<input id="chatLink"></label>
-    <label>Password<input id="chatPass" type="password"></label>
+    <label>Password<div class="pw-wrap"><input id="chatPass" type="password"><button type="button" class="pw-toggle" data-pw="chatPass" aria-label="Show password">👁️</button></div></label>
     <button class="main" id="unlockBtn">Unlock and sync</button>
     <label>Your name<input id="name" maxlength="30"></label>
     <div class="status" id="chatStatus" role="status"></div>
   </div>
   <div id="room">
-    <div id="roomHead"><div id="note">Unlock a link to see the chat.</div><div id="typing"></div><button id="change" class="hide">Change</button></div>
+    <div id="roomHead">
+      <div id="note">Unlock a link to see the chat.</div>
+      <span id="countdown" class="chip hide"></span>
+      <div id="typing"></div>
+      <button id="muteBtn" class="icon-btn" type="button" title="Toggle notification sound">🔔</button>
+      <button id="change" class="hide">Change</button>
+    </div>
     <div id="list" aria-live="polite"></div>
     <div id="replyBar" class="hide"><span id="replyText"></span><button id="cancelReply" aria-label="Cancel reply">✕</button></div>
+    <div id="composerMeta" class="hide">
+      <span id="charCount">0 chars</span>
+      <label><input type="checkbox" id="enterSend"> Enter sends</label>
+    </div>
     <div id="composer" class="hide">
-      <textarea id="draft" rows="2" placeholder="Type a message (Enter for new line)" aria-label="Message"></textarea>
+      <textarea id="draft" rows="2" placeholder="Type a message (Ctrl+Enter to send)" aria-label="Message"></textarea>
       <button id="mic" aria-label="Record voice">🎙️</button>
       <button class="main" id="send">Send</button>
     </div>
@@ -134,7 +172,7 @@ main{order:0;min-width:0}
   <div class="panel">
     <h2>Founder account</h2>
     <p class="status">pridopritam.co@gmail.com</p>
-    <label>Password<input id="authPass" type="password" autocomplete="current-password"></label>
+    <label>Password<div class="pw-wrap"><input id="authPass" type="password" autocomplete="current-password"><button type="button" class="pw-toggle" data-pw="authPass" aria-label="Show password">👁️</button></div></label>
     <div class="row"><button class="main" id="signIn">Sign in</button><button id="signUp">Sign up</button><button id="signOut">Sign out</button></div>
     <div class="status" id="authStatus" role="status"></div>
   </div>
@@ -168,10 +206,42 @@ const store = {
   set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }
 };
 let token = store.get("prido_access_token"), uid = store.get("prido_user_id");
-let pending = [], room = null, timer = null, lastSig = "", recorder = null, tab = "link", replyTo = null, typingTimer = null, lastTypingWrite = 0, bannerTimer = null, seenIds = new Set(), typingNames = new Set(), firstSync = true, replyMode = "reply";
+let pending = [], room = null, timer = null, countdownTimer = null, lastSig = "", recorder = null, tab = "link", replyTo = null, typingTimer = null, lastTypingWrite = 0, bannerTimer = null, seenIds = new Set(), typingNames = new Set(), firstSync = true, replyMode = "reply";
+let muted = store.get("prido_muted") === "1";
 
 function status(id, msg, bad) { $(id).textContent = msg; $(id).classList.toggle("bad", !!bad); }
 const expired = () => room && room.e && Date.now() >= room.e;
+
+function updateMuteUI() {
+  $("muteBtn").textContent = muted ? "🔇" : "🔔";
+  $("muteBtn").title = muted ? "Sound muted (tap to unmute)" : "Sound on (tap to mute)";
+}
+updateMuteUI();
+
+function formatLeft(ms) {
+  if (ms <= 0) return "Expired";
+  const s = Math.floor(ms / 1000);
+  const d = Math.floor(s / 86400);
+  const h = Math.floor((s % 86400) / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h left`;
+  if (h > 0) return `${h}h ${m}m left`;
+  return `${m}m ${s % 60}s left`;
+}
+function startCountdown() {
+  clearInterval(countdownTimer);
+  const el = $("countdown");
+  if (!room || !room.e) { el.classList.add("hide"); return; }
+  el.classList.remove("hide");
+  const tick = () => {
+    if (!room || !room.e) return el.classList.add("hide");
+    const left = room.e - Date.now();
+    el.textContent = "⏳ " + formatLeft(left);
+    if (left <= 0) closeIfExpired();
+  };
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
 
 function show(t) {
   tab = t;
@@ -180,6 +250,16 @@ function show(t) {
   $("heading").textContent = { link: "Create a link", chat: "Live chat", auth: "Account", admin: "Admin" }[t];
   if (t === "admin") loadProfile();
 }
+
+document.querySelectorAll(".pw-toggle").forEach(btn => {
+  btn.onclick = () => {
+    const inp = $(btn.dataset.pw);
+    const showPw = inp.type === "password";
+    inp.type = showPw ? "text" : "password";
+    btn.textContent = showPw ? "🙈" : "👁️";
+    btn.setAttribute("aria-label", showPw ? "Hide password" : "Show password");
+  };
+});
 
 // Encryption: same format as the Android app (salt 16 + iv 12 + AES-GCM data)
 async function keyFor(password, salt) {
@@ -211,7 +291,6 @@ async function api(path, method = "GET", body, prefer = "return=minimal", anon =
 }
 const rows = (id, anon) => api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id) + "&order=created_at.asc", "GET", null, "return=minimal", anon);
 
-// Message encryption: "enc1:" + base64(12-byte IV + AES-GCM data), same as the Android app
 async function seal(text, key) {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(text)));
@@ -230,7 +309,6 @@ async function openText(body, key) {
   } catch { return "Unreadable message"; }
 }
 
-// Run an action and show any error in the given status line
 async function guard(id, fn) {
   try { await fn(); } catch (e) { status(id, e.message || "Something went wrong.", true); }
 }
@@ -250,6 +328,7 @@ function appendSafeLinks(parent, value) {
   if (at < text.length) parent.append(document.createTextNode(text.slice(at)));
 }
 function chime() {
+  if (muted) return;
   try { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = new C(), o = c.createOscillator(), g = c.createGain(); o.type = "sine"; o.frequency.setValueAtTime(880, c.currentTime); o.frequency.exponentialRampToValueAtTime(1320, c.currentTime + .09); g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.12, c.currentTime + .015); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .22); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + .23); o.onended = () => c.close(); } catch {}
 }
 function incomingNotice(m, body) {
@@ -278,25 +357,121 @@ async function refreshTyping() {
     $("typing").textContent = typingNames.size ? [...typingNames].join(", ") + " typing..." : "";
   } catch { $("typing").textContent = ""; }
 }
-function setReply(m, body, mode = "reply") { replyMode = mode; replyTo = { id: m.id || null, sender: m.sender || "User", body: String(body || "").slice(0, 300) }; $("replyText").textContent = (mode === "forward" ? "Forwarding " : "Replying to ") + replyTo.sender + ": " + replyTo.body; $("replyBar").classList.remove("hide"); $("draft").focus(); }
+function setReply(m, body, mode = "reply") {
+  replyMode = mode;
+  replyTo = { id: m.id || null, sender: m.sender || "User", body: String(body || "").slice(0, 300) };
+  $("replyText").textContent = (mode === "forward" ? "↗ Forwarding from " : "↳ Replying to ") + replyTo.sender + ": " + replyTo.body;
+  $("replyBar").classList.remove("hide");
+  $("draft").focus();
+}
 function clearReply() { replyTo = null; $("replyBar").classList.add("hide"); }
 
+// Attach swipe-right-to-forward on message bubble
+function attachSwipeForward(d, hint, m) {
+  let startX = 0, startY = 0, dx = 0, active = false;
+  const threshold = 64;
+  const start = (x, y) => { startX = x; startY = y; dx = 0; active = true; d.classList.add("dragging"); };
+  const move = (x, y) => {
+    if (!active) return;
+    dx = x - startX;
+    const dy = Math.abs(y - startY);
+    if (dy > 35 && Math.abs(dx) < 20) { end(); return; }
+    if (dx > 0) {
+      const clamped = Math.min(dx, 92);
+      d.style.transform = `translateX(${clamped}px)`;
+      hint.style.opacity = Math.min(clamped / threshold, 1);
+    }
+  };
+  const end = () => {
+    if (!active) return;
+    active = false;
+    d.classList.remove("dragging");
+    if (dx >= threshold) {
+      setReply(m, m.body, "forward");
+      if (navigator.vibrate) try { navigator.vibrate(25); } catch {}
+    }
+    d.style.transform = "";
+    hint.style.opacity = 0;
+    dx = 0;
+  };
+  d.addEventListener("touchstart", e => start(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  d.addEventListener("touchmove", e => move(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+  d.addEventListener("touchend", end);
+  d.addEventListener("touchcancel", end);
+  d.addEventListener("mousedown", e => { if (e.button === 0 && !e.target.closest("button,a,audio")) start(e.clientX, e.clientY); });
+  window.addEventListener("mousemove", e => move(e.clientX, e.clientY));
+  window.addEventListener("mouseup", end);
+}
+
 function bubble(m, mine) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg-wrap";
+  const hint = document.createElement("div");
+  hint.className = "swipe-hint";
+  hint.textContent = "↗ Forward";
+
   const d = document.createElement("div"), meta = document.createElement("small");
   d.className = "msg" + (mine ? " mine" : "");
   meta.textContent = (m.sender || "User") + " • " + (m.created_at ? new Date(m.created_at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "");
   d.append(meta);
-  if (String(m.body).startsWith("data:audio/")) {
+
+  const rawBody = String(m.body || "");
+  if (rawBody.startsWith("data:audio/")) {
     const a = document.createElement("audio");
-    a.controls = true; a.src = m.body; d.append(a);
-  } else appendSafeLinks(d, m.body || "");
-  if (!String(m.body).startsWith("data:audio/")) {
+    a.controls = true; a.src = rawBody; d.append(a);
+  } else {
+    // Parse structured reply or forward header
+    const lines = rawBody.split("\n");
+    if (lines.length > 1 && lines[0].startsWith("↪ ")) {
+      const idx = lines[0].indexOf(": ");
+      const rSender = idx > 2 ? lines[0].slice(2, idx) : "User";
+      const rText = idx > 2 ? lines[0].slice(idx + 2) : lines[0].slice(2);
+      const card = document.createElement("div");
+      card.className = "reply-card";
+      const rh = document.createElement("div");
+      rh.className = "r-head";
+      rh.textContent = "↩ " + rSender;
+      const rt = document.createElement("div");
+      rt.textContent = rText;
+      card.append(rh, rt);
+      const arrow = document.createElement("div");
+      arrow.className = "reply-arrow";
+      arrow.textContent = "↳ Reply";
+      const bodyDiv = document.createElement("div");
+      appendSafeLinks(bodyDiv, lines.slice(1).join("\n"));
+      d.append(card, arrow, bodyDiv);
+    } else if (lines.length > 1 && lines[0].startsWith("↗ Forwarded from ")) {
+      const idx = lines[0].indexOf(": ");
+      const fSender = idx > 17 ? lines[0].slice(17, idx) : "User";
+      const fText = idx > 17 ? lines[0].slice(idx + 2) : lines[0].slice(17);
+      const badge = document.createElement("div");
+      badge.className = "fwd-badge";
+      badge.textContent = "↗ Forwarded from " + fSender;
+      const card = document.createElement("div");
+      card.className = "reply-card";
+      card.textContent = fText;
+      const bodyDiv = document.createElement("div");
+      appendSafeLinks(bodyDiv, lines.slice(1).join("\n"));
+      d.append(badge, card, bodyDiv);
+    } else {
+      appendSafeLinks(d, rawBody);
+    }
+
     const actions = document.createElement("div"); actions.className = "actions";
-    const reply = document.createElement("button"); reply.textContent = "↩ Reply"; reply.onclick = () => setReply(m, m.body, "reply");
-    const forward = document.createElement("button"); forward.textContent = "↗ Forward"; forward.onclick = () => setReply(m, m.body, "forward");
-    actions.append(reply, forward); d.append(actions);
+    const reply = document.createElement("button"); reply.textContent = "↳ Reply"; reply.onclick = () => setReply(m, rawBody, "reply");
+    const forward = document.createElement("button"); forward.textContent = "↗ Forward"; forward.onclick = () => setReply(m, rawBody, "forward");
+    const copyBtn = document.createElement("button"); copyBtn.textContent = "📋 Copy";
+    copyBtn.onclick = () => {
+      navigator.clipboard.writeText(rawBody).then(() => {
+        copyBtn.textContent = "✓ Copied";
+        setTimeout(() => copyBtn.textContent = "📋 Copy", 1200);
+      }).catch(() => {});
+    };
+    actions.append(reply, forward, copyBtn); d.append(actions);
+    attachSwipeForward(d, hint, m);
   }
-  return d;
+  wrap.append(hint, d);
+  return wrap;
 }
 
 function setTick(el, m) {
@@ -304,68 +479,51 @@ function setTick(el, m) {
   el.textContent = m.failed ? "❌ Not sent. Tap to retry" : m.sending ? "⏳ Sending" : m.read_at ? "✓✓ Seen" : m.delivered_at ? "✓✓ Delivered" : "✓ Sent";
 }
 function mineBubble(m) {
-  const box = bubble(m, true);
+  const wrap = bubble(m, true);
   const tick = document.createElement("span");
-
   setTick(tick, m);
-
-  box.append(tick);
-
-  return box;
+  wrap.querySelector(".msg").append(tick);
+  return wrap;
 }
 function closeIfExpired() {
   if (!expired()) return false;
   $("list").replaceChildren();
   $("composer").classList.add("hide");
+  $("composerMeta").classList.add("hide");
   status("chatStatus", "Time is up. This chat is closed.", true);
   $("note").textContent = "Time is up. This chat is closed.";
   clearInterval(timer);
+  clearInterval(countdownTimer);
+  $("countdown").classList.add("hide");
   return true;
 }
 
 async function sync(force) {
   if (!room || room.t !== "chat" || closeIfExpired()) return;
-
   const current = room;
   const data = await rows(current.r, true);
-
-  for (const m of data) {
-    m.body = await openText(m.body, current.key);
-  }
-
+  for (const m of data) m.body = await openText(m.body, current.key);
   if (current !== room) return;
 
   const incoming = data.filter(m =>
     m.sender !== ($("name").value.trim() || "Guest") &&
     !seenIds.has(String(m.id))
   );
-
   for (const m of incoming) {
     seenIds.add(String(m.id));
     if (!firstSync && !document.hidden) incomingNotice(m, m.body);
   }
-
   firstSync = false;
   await refreshTyping();
 
   const me = $("name").value.trim() || "Guest";
   const seen = tab === "chat" && !document.hidden;
-
-  if (data.some(m =>
-    m.sender !== me && (!m.delivered_at || (seen && !m.read_at))
-  )) {
-    api("/rest/v1/rpc/mark_messages", "POST", {
-      p_room: current.r,
-      p_me: me,
-      p_seen: seen
-    }, "return=minimal", true).catch(() => {});
+  if (data.some(m => m.sender !== me && (!m.delivered_at || (seen && !m.read_at)))) {
+    api("/rest/v1/rpc/mark_messages", "POST", { p_room: current.r, p_me: me, p_seen: seen }, "return=minimal", true).catch(() => {});
   }
 
   const all = data.concat(pending);
-  const sig = me +
-    data.map(m => m.id).join() +
-    pending.map(p => p.key + !!p.failed).join();
-
+  const sig = me + data.map(m => m.id).join() + pending.map(p => p.key + !!p.failed).join();
   const list = $("list");
 
   if (sig === lastSig && !force) {
@@ -377,144 +535,75 @@ async function sync(force) {
   }
 
   lastSig = sig;
-
-  const atEnd =
-    list.scrollHeight - list.scrollTop - list.clientHeight < 80;
-
+  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
   list.replaceChildren(...all.map(m => {
     if (m.sender !== me && !m.key) return bubble(m);
-
     const box = mineBubble(m);
-
-    if (!m.key) {
-      box.querySelector(".tick").dataset.id = m.id;
-    }
-
+    if (!m.key) box.querySelector(".tick").dataset.id = m.id;
     return box;
   }));
 
-  if (!all.length) {
-    list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
-  }
-
-  if (atEnd || force) {
-    list.scrollTop = list.scrollHeight;
-  }
+  if (!all.length) list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
+  if (atEnd || force) list.scrollTop = list.scrollHeight;
 }
 
 async function unlock() {
   if ("Notification" in window && Notification.permission === "default") {
-    try {
-      Notification.requestPermission();
-    } catch {}
+    try { Notification.requestPermission(); } catch {}
   }
-
   status("chatStatus", "Unlocking...");
-
   let p;
-
   try {
-    p = await decrypt(
-      $("chatLink").value,
-      $("chatPass").value
-    );
+    p = await decrypt($("chatLink").value, $("chatPass").value);
   } catch {
     return status("chatStatus", "Wrong link or password.", true);
   }
-
-  p.key = await keyFor(
-    $("chatPass").value,
-    new TextEncoder().encode("prido-msg:" + p.r)
-  );
-
+  p.key = await keyFor($("chatPass").value, new TextEncoder().encode("prido-msg:" + p.r));
   clearInterval(timer);
-
   if (!room || room.r !== p.r) pending = [];
-
   room = p;
   lastSig = "";
   seenIds = new Set();
   typingNames.clear();
   firstSync = true;
-
   $("list").replaceChildren();
-
-  $("note").replaceChildren(
-    document.createTextNode("Note: ")
-  );
-
+  $("note").replaceChildren(document.createTextNode("Note: "));
   appendSafeLinks($("note"), p.m);
-
-  if (p.e) {
-    $("note").append(
-      document.createTextNode(
-        " | Expires " + new Date(p.e).toLocaleString()
-      )
-    );
-  }
-
+  if (p.e) $("note").append(document.createTextNode(" | Expires " + new Date(p.e).toLocaleString()));
   $("roomId").value = p.r;
   $("composer").classList.toggle("hide", p.t !== "chat");
-
+  $("composerMeta").classList.toggle("hide", p.t !== "chat");
+  startCountdown();
   if (closeIfExpired()) return;
-
   $("chat").classList.add("open");
   $("change").classList.remove("hide");
-
-  status(
-    "chatStatus",
-    p.t === "chat"
-      ? "Connected."
-      : "This link contains only a note."
-  );
-
+  status("chatStatus", p.t === "chat" ? "Connected." : "This link contains only a note.");
   await sync(true);
-
-  if (p.t === "chat") {
-    timer = setInterval(
-      () => guard("chatStatus", () => sync()),
-      3000
-    );
-  }
+  if (p.t === "chat") timer = setInterval(() => guard("chatStatus", () => sync()), 3000);
 }
 
 async function send(body) {
   if (!room || closeIfExpired()) return;
-
   const current = room;
   const me = $("name").value.trim() || "Guest";
-
   const outgoing = replyTo
-    ? (replyMode === "forward" ? "↗ Forwarded from " : "↪ ") +
-      replyTo.sender + ": " + replyTo.body + "\n" + body
+    ? (replyMode === "forward" ? "↗ Forwarded from " : "↪ ") + replyTo.sender + ": " + replyTo.body + "\n" + body
     : body;
-
-  const temp = {
-    key: crypto.randomUUID(),
-    sender: me,
-    body: outgoing,
-    sending: true
-  };
-
+  const temp = { key: crypto.randomUUID(), sender: me, body: outgoing, sending: true };
   pending.push(temp);
-
   const redraw = () => sync(true).catch(() => {
     $("list").querySelector(".empty")?.remove();
     $("list").append(mineBubble(temp));
   });
-
   $("list").querySelector(".empty")?.remove();
   $("list").append(mineBubble(temp));
   $("list").scrollTop = $("list").scrollHeight;
-
   try {
     await api("/rest/v1/ephemeral_messages", "POST", {
       room_id: current.r,
       sender: me,
       body: await seal(outgoing, current.key),
-      expires_at: current.e
-        ? new Date(current.e).toISOString().replace(/\.\d+Z/, "Z")
-        : null
+      expires_at: current.e ? new Date(current.e).toISOString().replace(/\.\d+Z/, "Z") : null
     }, "return=minimal", true);
   } catch (e) {
     temp.sending = false;
@@ -522,13 +611,10 @@ async function send(body) {
     await redraw();
     throw e;
   }
-
   pending = pending.filter(p => p !== temp);
-
   clearReply();
   clearTimeout(typingTimer);
   await updateTyping(false);
-
   status("chatStatus", "Message sent.");
   await sync(true);
 }
@@ -536,69 +622,41 @@ async function send(body) {
 function sendText() {
   const value = $("draft").value.trim();
   if (!value) return;
-
   $("draft").value = "";
+  $("charCount").textContent = "0 chars";
   guard("chatStatus", () => send(value));
 }
 
 async function record() {
   if (recorder) return recorder.stop();
-
   $("mic").disabled = true;
-
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: true
-    });
-
-    const type = MediaRecorder.isTypeSupported("audio/mp4")
-      ? "audio/mp4"
-      : "";
-
-    const rec = new MediaRecorder(
-      stream,
-      type ? { mimeType: type } : {}
-    );
-
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "";
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : {});
     const parts = [];
-
-    const limit = setTimeout(
-      () => rec.state === "recording" && rec.stop(),
-      60000
-    );
-
+    const limit = setTimeout(() => rec.state === "recording" && rec.stop(), 60000);
     rec.ondataavailable = e => parts.push(e.data);
-
     rec.onstop = () => {
       clearTimeout(limit);
       stream.getTracks().forEach(t => t.stop());
-
       recorder = null;
       $("mic").classList.remove("rec");
       $("mic").textContent = "🎙️";
-
       const reader = new FileReader();
-
       reader.onload = () => reader.result.length > 1200000
         ? status("chatStatus", "Keep the voice message shorter.", true)
         : guard("chatStatus", () => send(reader.result));
-
-      reader.readAsDataURL(
-        new Blob(parts, { type: rec.mimeType })
-      );
+      reader.readAsDataURL(new Blob(parts, { type: rec.mimeType }));
     };
-
     rec.start();
     recorder = rec;
-
     $("mic").classList.add("rec");
     $("mic").textContent = "⏹";
-
     status("chatStatus", "Recording... tap stop to send.");
   } catch {
     status("chatStatus", "Could not start the microphone.", true);
   }
-
   $("mic").disabled = false;
 }
 
@@ -609,71 +667,30 @@ function syncSession() {
 
 async function auth(endpoint) {
   const password = $("authPass").value;
-
-  if (!password) {
-    return status("authStatus", "Enter the password.", true);
-  }
-
-  const res = await fetch(
-    URL_ + "/auth/v1/" + endpoint,
-    {
-      method: "POST",
-      headers: {
-        apikey: KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        email: EMAIL,
-        password
-      })
-    }
-  );
-
+  if (!password) return status("authStatus", "Enter the password.", true);
+  const res = await fetch(URL_ + "/auth/v1/" + endpoint, {
+    method: "POST",
+    headers: { apikey: KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: EMAIL, password })
+  });
   const d = await res.json();
-
-  if (!res.ok) {
-    throw new Error(
-      d.error_description ||
-      d.msg ||
-      d.message ||
-      "Sign in failed."
-    );
-  }
-
+  if (!res.ok) throw new Error(d.error_description || d.msg || d.message || "Sign in failed.");
   if (d.access_token) {
     token = d.access_token;
     uid = d.user?.id;
-
     store.set("prido_access_token", token);
     store.set("prido_user_id", uid);
-
     syncSession();
   }
-
-  status(
-    "authStatus",
-    d.access_token
-      ? "Signed in."
-      : "Sign-up request sent. Check your email."
-  );
+  status("authStatus", d.access_token ? "Signed in." : "Sign-up request sent. Check your email.");
 }
 
 async function loadProfile() {
   if (!token) return;
-
   await guard("adminStatus", async () => {
-    const [p] = await api(
-      "/rest/v1/profiles?id=eq." + uid +
-      "&select=prido_id,role"
-    );
-
-    if (!p) {
-      return $("role").textContent = "No profile found.";
-    }
-
-    $("role").textContent =
-      "Role: " + p.role + " | ID: " + p.prido_id;
-
+    const [p] = await api("/rest/v1/profiles?id=eq." + uid + "&select=prido_id,role");
+    if (!p) return $("role").textContent = "No profile found.";
+    $("role").textContent = "Role: " + p.role + " | ID: " + p.prido_id;
     $("pid").value = p.prido_id || "";
     $("roleSel").value = p.role;
   });
@@ -681,94 +698,38 @@ async function loadProfile() {
 
 async function inspect() {
   const id = $("roomId").value.trim();
-
-  if (!id) {
-    return status("adminStatus", "Enter a room ID.", true);
-  }
-
+  if (!id) return status("adminStatus", "Enter a room ID.", true);
   const data = await rows(id);
-
-  $("adminList").replaceChildren(
-    ...data.map(m => {
-      const box = bubble(
-        String(m.body).startsWith("enc1:")
-          ? { ...m, body: "Encrypted message" }
-          : m
-      );
-
-      const del = document.createElement("button");
-
-      del.textContent = "Delete";
-      del.className = "danger";
-      del.style.display = "block";
-
-      del.onclick = () => guard("adminStatus", async () => {
-        const gone = await api(
-          "/rest/v1/ephemeral_messages?id=eq." +
-          encodeURIComponent(m.id),
-          "DELETE",
-          null,
-          "return=representation"
-        );
-
-        if (!gone.length) {
-          throw new Error(
-            "Nothing was deleted. Check your permission."
-          );
-        }
-
-        box.remove();
-        status("adminStatus", "Message deleted.");
-      });
-
-      box.append(del);
-      return box;
-    })
-  );
-
+  $("adminList").replaceChildren(...data.map(m => {
+    const box = bubble(String(m.body).startsWith("enc1:") ? { ...m, body: "Encrypted message" } : m);
+    const del = document.createElement("button");
+    del.textContent = "Delete";
+    del.className = "danger";
+    del.style.display = "block";
+    del.onclick = () => guard("adminStatus", async () => {
+      const gone = await api("/rest/v1/ephemeral_messages?id=eq." + encodeURIComponent(m.id), "DELETE", null, "return=representation");
+      if (!gone.length) throw new Error("Nothing was deleted. Check your permission.");
+      box.remove();
+      status("adminStatus", "Message deleted.");
+    });
+    box.append(del);
+    return box;
+  }));
   status("adminStatus", "Loaded " + data.length + " messages.");
 }
 
-document.querySelectorAll("nav button").forEach(b => {
-  b.onclick = () => show(b.dataset.tab);
-});
-
-$("expiry").onchange = () => {
-  $("hoursWrap").classList.toggle(
-    "hide",
-    $("expiry").value !== "custom"
-  );
-};
+document.querySelectorAll("nav button").forEach(b => { b.onclick = () => show(b.dataset.tab); });
+$("expiry").onchange = () => { $("hoursWrap").classList.toggle("hide", $("expiry").value !== "custom"); };
 
 $("create").onclick = () => guard("linkStatus", async () => {
   const text = $("text").value.trim();
   const pass = $("pass").value;
   const x = $("expiry").value;
-
-  if (!text || pass.length < 8) {
-    return status(
-      "linkStatus",
-      "Enter a note and a password of at least 8 characters.",
-      true
-    );
-  }
-
-  const hours = x === "custom"
-    ? Math.min(8760, Math.max(1, parseInt($("hours").value) || 12))
-    : 24;
-
-  const link = PORTAL + "#" + await encrypt({
-    t: $("mode").value,
-    r: crypto.randomUUID(),
-    m: text,
-    e: x === "none"
-      ? null
-      : Date.now() + hours * 3600000
-  }, pass);
-
+  if (!text || pass.length < 8) return status("linkStatus", "Enter a note and a password of at least 8 characters.", true);
+  const hours = x === "custom" ? Math.min(8760, Math.max(1, parseInt($("hours").value) || 12)) : 24;
+  const link = PORTAL + "#" + await encrypt({ t: $("mode").value, r: crypto.randomUUID(), m: text, e: x === "none" ? null : Date.now() + hours * 3600000 }, pass);
   $("out").value = $("chatLink").value = link;
   $("chatPass").value = pass;
-
   $("result").classList.remove("hide");
   status("linkStatus", "Link created.");
 });
@@ -778,171 +739,105 @@ $("copy").onclick = () => guard("linkStatus", async () => {
   status("linkStatus", "Copied.");
 });
 
-$("open").onclick = () => {
-  show("chat");
-  guard("chatStatus", unlock);
-};
+$("shareLink").onclick = () => guard("linkStatus", async () => {
+  const url = $("out").value;
+  if (!url) return;
+  if (navigator.share) {
+    await navigator.share({ title: "PRIDO Secret Message", text: "Open this encrypted PRIDO link (password required):", url });
+  } else {
+    await navigator.clipboard.writeText(url);
+    status("linkStatus", "Share menu not supported here—link copied instead.");
+  }
+});
 
+$("open").onclick = () => { show("chat"); guard("chatStatus", unlock); };
 $("unlockBtn").onclick = () => guard("chatStatus", unlock);
-
-$("change").onclick = () => {
-  $("chat").classList.remove("open");
-  $("change").classList.add("hide");
-};
-
+$("change").onclick = () => { $("chat").classList.remove("open"); $("change").classList.add("hide"); };
 $("send").onclick = sendText;
 
+$("muteBtn").onclick = () => {
+  muted = !muted;
+  store.set("prido_muted", muted ? "1" : "0");
+  updateMuteUI();
+};
+
+$("enterSend").checked = store.get("prido_enter_send") === "1";
+$("enterSend").onchange = () => { store.set("prido_enter_send", $("enterSend").checked ? "1" : "0"); };
+
 $("draft").onkeydown = e => {
-  if (
-    e.key === "Enter" &&
-    (e.ctrlKey || e.metaKey) &&
-    !e.isComposing
-  ) {
+  if (e.key === "Enter" && !e.isComposing && (e.ctrlKey || e.metaKey || ($("enterSend").checked && !e.shiftKey))) {
     e.preventDefault();
     sendText();
   }
 };
 
 $("draft").addEventListener("input", () => {
+  $("charCount").textContent = $("draft").value.length + " chars";
   if (!room || room.t !== "chat") return;
-
   if (Date.now() - lastTypingWrite > 1800) {
     lastTypingWrite = Date.now();
     typingPulse();
   } else {
     clearTimeout(typingTimer);
-    typingTimer = setTimeout(
-      () => updateTyping(false),
-      8000
-    );
+    typingTimer = setTimeout(() => updateTyping(false), 8000);
   }
 });
 
 $("cancelReply").onclick = clearReply;
-
-$("banner").onclick = () => {
-  $("banner").classList.remove("show");
-};
-
+$("banner").onclick = () => { $("banner").classList.remove("show"); };
 $("mic").onclick = record;
 
-$("name").value = store.get("prido_name") ||
-  "User-" + Math.floor(1000 + Math.random() * 9000);
-
+$("name").value = store.get("prido_name") || "User-" + Math.floor(1000 + Math.random() * 9000);
 store.set("prido_name", $("name").value);
-
-$("name").onchange = () => {
-  store.set("prido_name", $("name").value);
-  lastSig = "";
-  guard("chatStatus", () => sync(true));
-};
+$("name").onchange = () => { store.set("prido_name", $("name").value); lastSig = ""; guard("chatStatus", () => sync(true)); };
 
 $("reload").onclick = async () => {
   $("reload").classList.add("spin");
   $("reload").disabled = true;
-
-  if (tab === "chat") {
-    await guard(
-      "chatStatus",
-      () => room ? sync(true) : unlock()
-    );
-  }
-
+  if (tab === "chat") await guard("chatStatus", () => room ? sync(true) : unlock());
   if (tab === "admin") {
     await loadProfile();
-
-    if ($("roomId").value) {
-      await guard("adminStatus", inspect);
-    }
+    if ($("roomId").value) await guard("adminStatus", inspect);
   }
-
-  setTimeout(() => {
-    $("reload").classList.remove("spin");
-    $("reload").disabled = false;
-  }, 600);
+  setTimeout(() => { $("reload").classList.remove("spin"); $("reload").disabled = false; }, 600);
 };
 
-$("signIn").onclick = () => {
-  guard("authStatus", () => auth("token?grant_type=password"));
-};
-
-$("signUp").onclick = () => {
-  guard("authStatus", () => auth("signup"));
-};
-
+$("signIn").onclick = () => { guard("authStatus", () => auth("token?grant_type=password")); };
+$("signUp").onclick = () => { guard("authStatus", () => auth("signup")); };
 $("signOut").onclick = () => {
   if (!window.confirm("Are you sure to logout?")) return;
-
   token = uid = null;
-
   store.set("prido_access_token", null);
   store.set("prido_user_id", null);
-
   syncSession();
   status("authStatus", "Signed out.");
 };
 
 $("saveRole").onclick = () => guard("adminStatus", async () => {
-  const done = await api(
-    "/rest/v1/profiles?id=eq." + uid,
-    "PATCH",
-    {
-      role: $("roleSel").value,
-      prido_id: $("pid").value.trim()
-    },
-    "return=representation"
-  );
-
-  if (!done.length) {
-    throw new Error(
-      "Profile was not updated. Check your permission."
-    );
-  }
-
+  const done = await api("/rest/v1/profiles?id=eq." + uid, "PATCH", { role: $("roleSel").value, prido_id: $("pid").value.trim() }, "return=representation");
+  if (!done.length) throw new Error("Profile was not updated. Check your permission.");
   status("adminStatus", "Profile updated.");
   await loadProfile();
 });
 
 $("inspect").onclick = () => guard("adminStatus", inspect);
-
 $("purge").onclick = () => guard("adminStatus", async () => {
   const id = $("roomId").value.trim();
-
   if (!id) return;
-
   if ($("purge").textContent !== "Tap again to purge") {
     $("purge").textContent = "Tap again to purge";
-
-    setTimeout(() => {
-      $("purge").textContent = "Purge room";
-    }, 3000);
-
+    setTimeout(() => { $("purge").textContent = "Purge room"; }, 3000);
     return;
   }
-
-  const gone = await api(
-    "/rest/v1/ephemeral_messages?room_id=eq." +
-    encodeURIComponent(id),
-    "DELETE",
-    null,
-    "return=representation"
-  );
-
+  const gone = await api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id), "DELETE", null, "return=representation");
   $("purge").textContent = "Purge room";
-
-  if (!gone.length) {
-    throw new Error("Nothing was deleted.");
-  }
-
+  if (!gone.length) throw new Error("Nothing was deleted.");
   $("adminList").replaceChildren();
   status("adminStatus", "Room purged.");
 });
 
 syncSession();
-
-window.addEventListener("beforeunload", () => {
-  if (room) updateTyping(false);
-});
+window.addEventListener("beforeunload", () => { if (room) updateTyping(false); });
 
 function openFromHash() {
   if (location.hash.length > 1) {
@@ -950,10 +845,8 @@ function openFromHash() {
     show("chat");
   }
 }
-
 window.onhashchange = openFromHash;
 openFromHash();
-
 </script>
 </body>
 </html>
