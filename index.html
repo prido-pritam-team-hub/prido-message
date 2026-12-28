@@ -39,9 +39,13 @@ textarea{min-height:90px;resize:vertical}
 #composerMeta{display:flex;justify-content:space-between;align-items:center;padding:4px 12px 0;font-size:11px;color:var(--muted);background:var(--panel);border-top:1px solid rgba(28,51,84,.5)}
 #composerMeta label{flex-direction:row;align-items:center;gap:5px;font-size:11px;cursor:pointer}
 #composerMeta input[type="checkbox"]{width:auto}
-#noteBar{padding:10px 14px;border-bottom:1px solid var(--line);background:#081222;max-height:140px;overflow:auto}
-#note{padding:0;border:0;font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.45}
-#roomHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:nowrap;min-height:50px}
+#roomScroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column}
+#noteBar{padding:14px 16px;border-bottom:1px solid var(--line);background:#081222;flex-shrink:0}
+#note{padding:0;border:0;font-size:14px;color:var(--text);overflow-wrap:anywhere;line-height:1.6;white-space:pre-wrap}
+#room.note-only #roomScroll{flex:1}
+#room.note-only #noteBar{flex:1;border-bottom:0}
+#room.note-only #list{display:none}
+#roomHead{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:nowrap;min-height:50px}
 .room-left{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
 .room-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .chip{font-size:11px;padding:4px 9px;border-radius:999px;background:#10233b;border:1px solid var(--line);color:var(--cyan);white-space:nowrap;flex-shrink:0}
@@ -79,7 +83,7 @@ button:disabled{opacity:.5;cursor:default}
 #chat{display:flex;flex-direction:column;gap:10px;overflow:auto;padding:10px}
 #unlock{flex:none}
 #room{flex:1;min-height:320px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;width:100%;max-width:900px;margin:0 auto}
-#list{flex:1;min-height:0;overflow:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:8px}
+#list{flex:1;min-height:0;padding:14px;display:flex;flex-direction:column;gap:8px}
 .empty{margin:auto;text-align:center;color:var(--muted)}
 .msg small{display:block;font-size:11px;color:#b9d4ee}
 .tick{display:block;text-align:right;font-size:11px;color:#b9c8d8;white-space:nowrap}.tick.seen{color:#00f0ff;font-weight:700}.tick.fail{color:var(--bad);cursor:pointer}
@@ -151,18 +155,20 @@ main{order:0;min-width:0}
     <div class="status" id="chatStatus" role="status"></div>
   </div>
   <div id="room">
-    <div id="noteBar"><div id="note">Unlock a link to see the chat.</div></div>
-    <div id="roomHead">
-      <div class="room-left">
-        <span id="countdown" class="chip hide"></span>
-        <div id="typing"></div>
+    <div id="roomScroll">
+      <div id="noteBar"><div id="note">Unlock a link to see the chat.</div></div>
+      <div id="roomHead">
+        <div class="room-left">
+          <span id="countdown" class="chip hide"></span>
+          <div id="typing"></div>
+        </div>
+        <div class="room-actions">
+          <button id="muteBtn" class="icon-btn" type="button" title="Toggle notification sound">🔔</button>
+          <button id="change" class="hide">Change</button>
+        </div>
       </div>
-      <div class="room-actions">
-        <button id="muteBtn" class="icon-btn" type="button" title="Toggle notification sound">🔔</button>
-        <button id="change" class="hide">Change</button>
-      </div>
+      <div id="list" aria-live="polite"></div>
     </div>
-    <div id="list" aria-live="polite"></div>
     <div id="replyBar" class="hide"><span id="replyText"></span><button id="cancelReply" aria-label="Cancel reply">✕</button></div>
     <div id="composerMeta" class="hide">
       <span id="charCount">0 chars</span>
@@ -534,9 +540,10 @@ async function sync(force) {
   const all = data.concat(pending);
   const sig = me + data.map(m => m.id).join() + pending.map(p => p.key + !!p.failed).join();
   const list = $("list");
+  const sc = $("roomScroll");
 
   if (sig === lastSig && !force) {
-    list.querySelectorAll(".tick").forEach(el => {
+    list.querySelectorAll(".msg .tick").forEach(el => {
       const m = data.find(x => String(x.id) === el.dataset.id);
       if (m) setTick(el, m);
     });
@@ -544,7 +551,7 @@ async function sync(force) {
   }
 
   lastSig = sig;
-  const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+  const atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 100;
   list.replaceChildren(...all.map(m => {
     if (m.sender !== me && !m.key) return bubble(m);
     const box = mineBubble(m);
@@ -553,7 +560,7 @@ async function sync(force) {
   }));
 
   if (!all.length) list.innerHTML = '<p class="empty">No messages yet. Say hello.</p>';
-  if (atEnd || force) list.scrollTop = list.scrollHeight;
+  if (atEnd || force) sc.scrollTop = sc.scrollHeight;
 }
 
 async function unlock() {
@@ -580,6 +587,7 @@ async function unlock() {
   appendSafeLinks($("note"), p.m);
   if (p.e) $("note").append(document.createTextNode(" | Expires " + new Date(p.e).toLocaleString()));
   $("roomId").value = p.r;
+  $("room").classList.toggle("note-only", p.t !== "chat");
   $("composer").classList.toggle("hide", p.t !== "chat");
   $("composerMeta").classList.toggle("hide", p.t !== "chat");
   startCountdown();
@@ -587,8 +595,10 @@ async function unlock() {
   $("chat").classList.add("open");
   $("change").classList.remove("hide");
   status("chatStatus", p.t === "chat" ? "Connected." : "This link contains only a note.");
-  await sync(true);
-  if (p.t === "chat") timer = setInterval(() => guard("chatStatus", () => sync()), 3000);
+  if (p.t === "chat") {
+    await sync(true);
+    timer = setInterval(() => guard("chatStatus", () => sync()), 3000);
+  }
 }
 
 async function send(body) {
@@ -600,13 +610,14 @@ async function send(body) {
     : body;
   const temp = { key: crypto.randomUUID(), sender: me, body: outgoing, sending: true };
   pending.push(temp);
+  const sc = $("roomScroll");
   const redraw = () => sync(true).catch(() => {
     $("list").querySelector(".empty")?.remove();
     $("list").append(mineBubble(temp));
   });
   $("list").querySelector(".empty")?.remove();
   $("list").append(mineBubble(temp));
-  $("list").scrollTop = $("list").scrollHeight;
+  sc.scrollTop = sc.scrollHeight;
   try {
     await api("/rest/v1/ephemeral_messages", "POST", {
       room_id: current.r,
@@ -786,65 +797,73 @@ $("draft").addEventListener("input", () => {
   if (Date.now() - lastTypingWrite > 1800) {
     lastTypingWrite = Date.now();
     typingPulse();
-} else {
-clearTimeout(typingTimer);
-typingTimer = setTimeout(() => updateTyping(false), 8000);
-}
+  } else {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => updateTyping(false), 8000);
+  }
 });
+
 $("cancelReply").onclick = clearReply;
 $("banner").onclick = () => { $("banner").classList.remove("show"); };
 $("mic").onclick = record;
+
 $("name").value = store.get("prido_name") || "User-" + Math.floor(1000 + Math.random() * 9000);
 store.set("prido_name", $("name").value);
 $("name").onchange = () => { store.set("prido_name", $("name").value); lastSig = ""; guard("chatStatus", () => sync(true)); };
+
 $("reload").onclick = async () => {
-$("reload").classList.add("spin");
-("reload").disabled = true;
-if (tab === "chat") await guard("chatStatus", () => room ? sync(true) : unlock());
-if (tab === "admin") {
-await loadProfile();
-if (("roomId").value) await guard("adminStatus", inspect);
-}
-setTimeout(() => { $("reload").classList.remove("spin"); $("reload").disabled = false; }, 600);
+  $("reload").classList.add("spin");
+  $("reload").disabled = true;
+  if (tab === "chat") await guard("chatStatus", () => room ? sync(true) : unlock());
+  if (tab === "admin") {
+    await loadProfile();
+    if ($("roomId").value) await guard("adminStatus", inspect);
+  }
+  setTimeout(() => { $("reload").classList.remove("spin"); $("reload").disabled = false; }, 600);
 };
+
 $("signIn").onclick = () => { guard("authStatus", () => auth("token?grant_type=password")); };
 $("signUp").onclick = () => { guard("authStatus", () => auth("signup")); };
 $("signOut").onclick = () => {
-if (!window.confirm("Are you sure to logout?")) return;
-token = uid = null;
-store.set("prido_access_token", null);
-store.set("prido_user_id", null);
-syncSession();
-status("authStatus", "Signed out.");
+  if (!window.confirm("Are you sure to logout?")) return;
+  token = uid = null;
+  store.set("prido_access_token", null);
+  store.set("prido_user_id", null);
+  syncSession();
+  status("authStatus", "Signed out.");
 };
+
 $("saveRole").onclick = () => guard("adminStatus", async () => {
-const done = await api("/rest/v1/profiles?id=eq." + uid, "PATCH", { role: $("roleSel").value, prido_id: $("pid").value.trim() }, "return=representation");
-if (!done.length) throw new Error("Profile was not updated. Check your permission.");
-status("adminStatus", "Profile updated.");
-await loadProfile();
+  const done = await api("/rest/v1/profiles?id=eq." + uid, "PATCH", { role: $("roleSel").value, prido_id: $("pid").value.trim() }, "return=representation");
+  if (!done.length) throw new Error("Profile was not updated. Check your permission.");
+  status("adminStatus", "Profile updated.");
+  await loadProfile();
 });
+
 $("inspect").onclick = () => guard("adminStatus", inspect);
 $("purge").onclick = () => guard("adminStatus", async () => {
-const id = ("roomId").value.trim();
-if (!id) return;
-if (("purge").textContent !== "Tap again to purge") {
-$("purge").textContent = "Tap again to purge";
-setTimeout(() => { $("purge").textContent = "Purge room"; }, 3000);
-return;
-}
-const gone = await api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id), "DELETE", null, "return=representation");
-$("purge").textContent = "Purge room";
-if (!gone.length) throw new Error("Nothing was deleted.");
-$("adminList").replaceChildren();
-status("adminStatus", "Room purged.");
+  const id = $("roomId").value.trim();
+  if (!id) return;
+  if ($("purge").textContent !== "Tap again to purge") {
+    $("purge").textContent = "Tap again to purge";
+    setTimeout(() => { $("purge").textContent = "Purge room"; }, 3000);
+    return;
+  }
+  const gone = await api("/rest/v1/ephemeral_messages?room_id=eq." + encodeURIComponent(id), "DELETE", null, "return=representation");
+  $("purge").textContent = "Purge room";
+  if (!gone.length) throw new Error("Nothing was deleted.");
+  $("adminList").replaceChildren();
+  status("adminStatus", "Room purged.");
 });
+
 syncSession();
 window.addEventListener("beforeunload", () => { if (room) updateTyping(false); });
+
 function openFromHash() {
-if (location.hash.length > 1) {
-$("chatLink").value = location.href;
-show("chat");
-}
+  if (location.hash.length > 1) {
+    $("chatLink").value = location.href;
+    show("chat");
+  }
 }
 window.onhashchange = openFromHash;
 openFromHash();
